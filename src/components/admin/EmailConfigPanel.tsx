@@ -98,7 +98,15 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
     setFromEmail(s.fromEmail);
     setFromName(s.fromName);
     setAdminNotificationEmail(s.adminNotificationEmail);
-    setSiteUrl(s.siteUrl);
+    const liveOrigin =
+      typeof window !== 'undefined' && window.location.origin.startsWith('https://')
+        ? window.location.origin
+        : '';
+    setSiteUrl(
+      liveOrigin && (!s.siteUrl || s.siteUrl.includes('localhost'))
+        ? liveOrigin
+        : s.siteUrl,
+    );
     setSendCustomerOnCreate(s.sendCustomerOnCreate);
     setSendCustomerOnConfirm(s.sendCustomerOnConfirm);
     setSendCustomerOnCancel(s.sendCustomerOnCancel);
@@ -271,10 +279,17 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
           <div className="branch-chips" role="group" aria-label="Chọn phương thức gửi email" style={{ marginBottom: 12 }}>
             <button
               type="button"
+              className={`branch-chip ${mailMode === 'smtp' ? 'is-active' : ''}`}
+              onClick={() => switchMode('smtp')}
+            >
+              Gmail / SMTP (App Password)
+            </button>
+            <button
+              type="button"
               className={`branch-chip ${mailMode === 'brevo' ? 'is-active' : ''}`}
               onClick={() => switchMode('brevo')}
             >
-              Brevo API · HTTPS (Khuyên dùng Render Free)
+              Brevo API · HTTPS
             </button>
             <button
               type="button"
@@ -283,14 +298,13 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
             >
               Resend API · HTTPS
             </button>
-            <button
-              type="button"
-              className={`branch-chip ${mailMode === 'smtp' ? 'is-active' : ''}`}
-              onClick={() => switchMode('smtp')}
-            >
-              SMTP (Local / VPS)
-            </button>
           </div>
+
+          {mailMode === 'smtp' && settings?.relayConfigured && (
+            <div className="mail-test-msg mail-test-msg--ok" style={{ margin: '0 0 12px' }}>
+              ✔ Đã kết nối cầu gửi Gmail SMTP qua Vercel HTTPS Relay (<code>{settings.relayTargetUrl}</code>). Bạn có thể dùng trực tiếp Gmail + App Password trên Render Free!
+            </div>
+          )}
 
           {mailMode === 'smtp' && (
             <div className="mail-presets" role="group" aria-label="Mẫu cấu hình SMTP phổ biến">
@@ -547,14 +561,14 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
           ) : (
             <div className="mail-hint">
               <strong style={{ color: 'var(--c-gold)' }}>
-                Lưu ý Render Free &amp; Link lấy Mật khẩu ứng dụng (App Password):
+                Hướng dẫn dùng Gmail App Password trên Render Free &amp; Link lấy App Password:
               </strong>
               <ul className="mail-hint__list">
                 <li>
-                  <strong>Quan trọng:</strong> Render gói Free <strong>chặn cổng SMTP 25/465/587</strong> (gây lỗi <code>timed out</code>). Nếu đang chạy trên Render Free, hãy bấm nút <strong>Brevo API · HTTPS</strong> ở trên để gửi qua cổng 443!
+                  <strong>Chạy trên Render Free + Vercel:</strong> Thêm cùng 1 biến môi trường <code>MAIL_RELAY_SECRET</code> trên cả <strong>Vercel</strong> và <strong>Render</strong>, điền <strong>Địa chỉ website</strong> ở trên là link <code>https://....vercel.app</code> của bạn rồi lưu lại — Backend sẽ gửi Gmail App Password qua cầu <code>/api/send-mail</code> trên Vercel (miễn phí, không bị chặn cổng).
                 </li>
                 <li>
-                  <strong>Gmail (Local / VPS):</strong>{' '}
+                  <strong>Gmail App Password:</strong>{' '}
                   <a href={APP_PASSWORD_LINKS.gmail2fa} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
                     Bật 2FA ↗
                   </a>{' '}

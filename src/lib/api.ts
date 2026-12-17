@@ -78,6 +78,8 @@ export interface EmailSettings {
   sendAdminOnNewOrder: boolean;
   updatedAt: string;
   branchEmails: BranchEmailItem[];
+  relayConfigured?: boolean;
+  relayTargetUrl?: string | null;
 }
 
 export interface UpdateEmailSettingsPayload {

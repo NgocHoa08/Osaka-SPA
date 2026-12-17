@@ -24,7 +24,9 @@ public record EmailMessagePayload(
     string ToEmail,
     string Subject,
     string HtmlBody,
-    string PlainTextBody
+    string PlainTextBody,
+    string? RelayUrl = null,
+    string? RelaySecret = null
 );
 
 public interface IEmailTransport
@@ -47,6 +49,12 @@ public class MailKitEmailTransport : IEmailTransport
         if (payload.SmtpHost.Equals("api:resend", StringComparison.OrdinalIgnoreCase))
         {
             await SendViaResendApiAsync(payload, ct);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(payload.RelayUrl) && !string.IsNullOrWhiteSpace(payload.RelaySecret))
+        {
+            await SendViaVercelRelayAsync(payload, ct);
             return;
         }
 
@@ -85,13 +93,13 @@ public class MailKitEmailTransport : IEmailTransport
         catch (TimeoutException ex)
         {
             throw new InvalidOperationException(
-                "Kết nối SMTP hết thời gian (Render gói Free chặn cổng SMTP 25/465/587). Hãy chuyển sang chế độ 'Brevo API (HTTPS)' hoặc 'Resend API (HTTPS)' trong Cấu hình Mail.",
+                "Kết nối SMTP hết thời gian (Render Free chặn cổng 25/465/587). Hãy thêm biến MAIL_RELAY_SECRET giống nhau trên Vercel + Render (và đặt Địa chỉ website là link Vercel) để gửi Gmail App Password qua cầu HTTPS Vercel.",
                 ex);
         }
         catch (Exception ex) when (ex.Message.Contains("timed out", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
-                "Kết nối SMTP hết thời gian (Render gói Free chặn cổng SMTP 25/465/587). Hãy chuyển sang chế độ 'Brevo API (HTTPS)' hoặc 'Resend API (HTTPS)' trong Cấu hình Mail.",
+                "Kết nối SMTP hết thời gian (Render Free chặn cổng 25/465/587). Hãy thêm biến MAIL_RELAY_SECRET giống nhau trên Vercel + Render (và đặt Địa chỉ website là link Vercel) để gửi Gmail App Password qua cầu HTTPS Vercel.",
                 ex);
         }
     }
@@ -150,6 +158,36 @@ public class MailKitEmailTransport : IEmailTransport
         }
     }
 
+    private static async Task SendViaVercelRelayAsync(EmailMessagePayload payload, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, payload.RelayUrl);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", payload.RelaySecret);
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        var body = new
+        {
+            smtpHost = payload.SmtpHost,
+            smtpPort = payload.SmtpPort,
+            useSsl = payload.UseSsl,
+            username = payload.Username,
+            password = payload.Password,
+            fromEmail = payload.FromEmail,
+            fromName = payload.FromName,
+            toEmail = payload.ToEmail,
+            subject = payload.Subject,
+            htmlBody = payload.HtmlBody,
+            plainTextBody = payload.PlainTextBody,
+        };
+        req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+
+        using var res = await Http.SendAsync(req, ct);
+        if (!res.IsSuccessStatusCode)
+        {
+            var errText = await res.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException($"Vercel Relay ({(int)res.StatusCode}): {ExtractApiError(errText)}");
+        }
+    }
+
     private static string ExtractApiError(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return "Lỗi không xác định";
@@ -167,6 +205,7 @@ public class MailKitEmailTransport : IEmailTransport
 public class EmailService(
     IServiceScopeFactory scopeFactory,
     IEmailTransport transport,
+    IConfiguration config,
     TimeProvider clock,
     ILogger<EmailService> logger)
 {
@@ -335,11 +374,14 @@ public class EmailService(
             return new EmailActionResultDto(false, "Vui lòng điền Máy chủ SMTP và Email người gửi rồi lưu cấu hình trước khi gửi thử.");
 
         var nowStr = BookingLogic.NowVietnam(clock).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var (relayUrl, _) = ResolveRelay(setting);
         var modeLabel = setting.SmtpHost.Equals("api:brevo", StringComparison.OrdinalIgnoreCase)
             ? "Brevo HTTP API (HTTPS 443)"
             : setting.SmtpHost.Equals("api:resend", StringComparison.OrdinalIgnoreCase)
                 ? "Resend HTTP API (HTTPS 443)"
-                : $"{setting.SmtpHost}:{setting.SmtpPort}";
+                : relayUrl is not null
+                    ? $"{setting.SmtpHost}:{setting.SmtpPort} (qua Vercel HTTPS Relay)"
+                    : $"{setting.SmtpHost}:{setting.SmtpPort}";
         var subject = "[Osaka Spa] Kiểm tra cấu hình gửi email thành công";
         var html = WrapLayout(
             "Kiểm tra cấu hình Email",
@@ -469,6 +511,7 @@ public class EmailService(
         {
             try
             {
+                var (relayUrl, relaySecret) = ResolveRelay(setting);
                 await transport.SendAsync(new EmailMessagePayload(
                     setting.SmtpHost,
                     setting.SmtpPort,
@@ -480,7 +523,9 @@ public class EmailService(
                     toEmail,
                     subject,
                     htmlBody,
-                    plainTextBody), ct);
+                    plainTextBody,
+                    relayUrl,
+                    relaySecret), ct);
                 log.Status = "sent";
             }
             catch (Exception ex)
@@ -522,8 +567,23 @@ public class EmailService(
         return row;
     }
 
-    private static EmailSettingsDto ToDto(EmailSettingEntity s, List<BranchEntity> branches) =>
-        new(
+    private (string? RelayUrl, string? RelaySecret) ResolveRelay(EmailSettingEntity s)
+    {
+        var secret = (Environment.GetEnvironmentVariable("MAIL_RELAY_SECRET") ?? config["Email:RelaySecret"] ?? "").Trim();
+        if (string.IsNullOrEmpty(secret)) return (null, null);
+
+        var url = (Environment.GetEnvironmentVariable("MAIL_RELAY_URL") ?? config["Email:RelayUrl"] ?? "").Trim();
+        if (string.IsNullOrEmpty(url) && s.SiteUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            url = $"{s.SiteUrl.TrimEnd('/')}/api/send-mail";
+        }
+        return string.IsNullOrEmpty(url) ? (null, null) : (url, secret);
+    }
+
+    private EmailSettingsDto ToDto(EmailSettingEntity s, List<BranchEntity> branches)
+    {
+        var (relayUrl, _) = ResolveRelay(s);
+        return new(
             s.Enabled,
             s.SmtpHost,
             s.SmtpPort,
@@ -539,7 +599,10 @@ public class EmailService(
             s.SendCustomerOnCancel,
             s.SendAdminOnNewOrder,
             s.UpdatedAt.ToString("O"),
-            branches.Select(b => new BranchEmailDto(b.Id, b.Name, b.NotificationEmail)).ToList());
+            branches.Select(b => new BranchEmailDto(b.Id, b.Name, b.NotificationEmail)).ToList(),
+            relayUrl is not null,
+            relayUrl);
+    }
 
     private static (string Subject, string Html, string Text) BuildAdminNewOrderEmail(BookingEntity b, EmailSettingEntity s)
     {

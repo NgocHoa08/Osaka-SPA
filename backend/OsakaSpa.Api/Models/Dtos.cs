@@ -228,7 +228,9 @@ public record EmailSettingsDto(
     bool SendCustomerOnCancel,
     bool SendAdminOnNewOrder,
     string UpdatedAt,
-    List<BranchEmailDto> BranchEmails
+    List<BranchEmailDto> BranchEmails,
+    bool RelayConfigured = false,
+    string? RelayTargetUrl = null
 );
 
 public record UpdateEmailSettingsRequest(
