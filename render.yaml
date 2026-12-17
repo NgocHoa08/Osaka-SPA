@@ -1,0 +1,25 @@
+databases:
+  - name: osaka-spa-db
+    databaseName: osakaspa
+    user: osakaspa
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: osaka-spa-api
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: osaka-spa-db
+          property: connectionString
+      - key: Jwt__Key
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://*.vercel.app,http://localhost:5173

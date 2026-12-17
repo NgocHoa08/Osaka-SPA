@@ -64,10 +64,11 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
         try
         {
             var isSqlServer = db.Database.IsSqlServer();
+            var isPostgres = db.Database.IsNpgsql();
             await using var tx = await db.Database.BeginTransactionAsync(
-                isSqlServer ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable, ct);
+                isSqlServer || isPostgres ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable, ct);
 
-            // On MSSQL, acquire an exclusive transaction-scoped application lock per (branch, date)
+            // Acquire an exclusive transaction-scoped lock per (branch, date)
             // so even multiple web instances cannot overbook the same branch/time slot.
             if (isSqlServer)
             {
@@ -85,6 +86,11 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
                         ["time"] = "Hệ thống đang xử lý nhiều đặt lịch cùng lúc, vui lòng thử lại."
                     });
                 }
+            }
+            else if (isPostgres)
+            {
+                await db.Database.ExecuteSqlAsync(
+                    $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))", ct);
             }
 
             var branch = await db.Branches.AsNoTracking().FirstOrDefaultAsync(b => b.Id == req.BranchId, ct);

@@ -19,7 +19,9 @@ public class AuthService(OsakaDbContext db, IConfiguration config, TimeProvider 
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(req.Password))
             return (null, "Sai tên đăng nhập hoặc mật khẩu");
 
-        var user = await db.AdminUsers.Include(u => u.Branch).FirstOrDefaultAsync(u => u.Username == username, ct);
+        var usernameLower = username.ToLowerInvariant();
+        var user = await db.AdminUsers.Include(u => u.Branch)
+            .FirstOrDefaultAsync(u => u.Username.ToLower() == usernameLower, ct);
         if (user is null) return (null, "Sai tên đăng nhập hoặc mật khẩu");
 
         var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, req.Password);

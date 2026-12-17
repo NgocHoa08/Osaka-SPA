@@ -51,13 +51,13 @@ Truy cập:
    - `VITE_API_URL` = `https://<domain-backend-cua-ban>` (không có dấu `/` cuối)
 4. Bấm **Deploy**.
 
-### Bước 2: Deploy Backend `.NET 11` + MSSQL
-- **Cách A — Render / Railway / Fly.io (Docker)**:
-  - Trỏ Root Directory là `backend` (dùng sẵn [backend/Dockerfile](backend/Dockerfile)).
-  - Thiết lập biến môi trường:
-    - `ConnectionStrings__DefaultConnection`: chuỗi kết nối MSSQL (Azure SQL / SmarterASP / VPS)
-    - `Jwt__Key`: chuỗi bí mật ngẫu nhiên dài ít nhất 32 ký tự
-    - `CORS_ALLOWED_ORIGINS`: `https://<ten-du-an>.vercel.app` (hoặc `https://*.vercel.app`)
+### Bước 2: Deploy Backend `.NET 11` + PostgreSQL lên Render (1-click Blueprint)
+1. Vào [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint** → chọn repo **`NgocHoa08/Osaka-SPA`**.
+2. Render tự đọc file [render.yaml](render.yaml) và tạo sẵn:
+   - Database **PostgreSQL** (`osaka-spa-db`, region Singapore)
+   - Web Service **Docker `.NET 11`** (`osaka-spa-api`, region Singapore, tự sinh `Jwt__Key`, tự nối `DATABASE_URL` và mở CORS cho `https://*.vercel.app`)
+3. Bấm **Apply** và chờ build Docker (~2–3 phút) → copy URL backend dạng `https://osaka-spa-api.onrender.com`.
+   - *(Gợi ý: gói Render Free Postgres hết hạn sau 30 ngày; để dùng miễn phí lâu dài không hết hạn, bạn có thể thay biến `DATABASE_URL` sang chuỗi kết nối PostgreSQL của **Neon** hoặc **Supabase**, hoặc dùng chuỗi kết nối **MSSQL** qua `ConnectionStrings__DefaultConnection` — backend tự nhận diện cả hai.)*
 - **Cách B — VPS Linux với Docker Compose**:
   ```bash
   MSSQL_SA_PASSWORD="MatKhauManh!2026" \

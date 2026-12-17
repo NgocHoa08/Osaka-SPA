@@ -19,11 +19,8 @@ if (!string.IsNullOrWhiteSpace(envPort) && string.IsNullOrWhiteSpace(Environment
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOpenApi();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=.\\SQLEXPRESS;Database=OsakaSpa;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
-
 builder.Services.AddDbContext<OsakaDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    DatabaseConfig.ConfigureDbContext(options, builder.Configuration));
 
 builder.Services.AddSingleton<OrderNotificationHub>();
 builder.Services.AddSingleton<IEmailTransport, MailKitEmailTransport>();

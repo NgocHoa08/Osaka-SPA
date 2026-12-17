@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using OsakaSpa.Api.Data;
 using OsakaSpa.Api.Models;
 using OsakaSpa.Api.Services;
 
@@ -153,5 +155,30 @@ public class BookingLogicTests
         var results = TextSearch.Search(items, "goi dau", x => (x.Title, x.Text, null));
         Assert.Single(results);
         Assert.Equal("Gội đầu dưỡng sinh cơ bản", results[0].Title);
+    }
+
+    [Fact]
+    public void DatabaseConfig_ParsesRenderAndNeonPostgresUris_AndKeepsSqlServerFallback()
+    {
+        var emptyCfg = new ConfigurationBuilder().Build();
+
+        // Render internal postgres:// URI (no explicit port)
+        var (p1, cs1) = DatabaseConfig.Resolve(emptyCfg, "postgres://osakaspa:s3cr%40t@dpg-abc.singapore-postgres.render.com/osakaspa");
+        Assert.Equal("PostgreSQL", p1);
+        Assert.Contains("Host=dpg-abc.singapore-postgres.render.com", cs1);
+        Assert.Contains("Port=5432", cs1);
+        Assert.Contains("Database=osakaspa", cs1);
+        Assert.Contains("Username=osakaspa", cs1);
+        Assert.Contains("Password=s3cr@t", cs1);
+
+        // Neon/Supabase postgresql:// URI with sslmode=require
+        var (p2, cs2) = DatabaseConfig.Resolve(emptyCfg, "postgresql://neondb_owner:pass123@ep-cool.ap-southeast-1.aws.neon.tech:5432/neondb?sslmode=require");
+        Assert.Equal("PostgreSQL", p2);
+        Assert.Contains("SSL Mode=Require", cs2);
+
+        // Local SQL Server fallback
+        var (p3, cs3) = DatabaseConfig.Resolve(emptyCfg, "");
+        Assert.Equal("SqlServer", p3);
+        Assert.Contains("SQLEXPRESS", cs3);
     }
 }
