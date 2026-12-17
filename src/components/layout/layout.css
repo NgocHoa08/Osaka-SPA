@@ -162,16 +162,6 @@
   color: var(--c-gold);
 }
 
-.nav__dropdown-all {
-  border-top: 1px solid rgba(232, 185, 89, 0.25);
-  margin-top: 6px;
-  padding-top: 6px;
-}
-
-.nav__dropdown-all a {
-  color: var(--c-gold);
-}
-
 .header__actions {
   display: flex;
   align-items: center;

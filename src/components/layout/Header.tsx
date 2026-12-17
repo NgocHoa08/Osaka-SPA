@@ -144,11 +144,6 @@ export function Header() {
                         </NavLink>
                       </li>
                     ))}
-                    <li className="nav__dropdown-all">
-                      <Link to="/dich-vu" onClick={(e) => closeDropdown(e.currentTarget)}>
-                        Xem tất cả dịch vụ →
-                      </Link>
-                    </li>
                   </ul>
                 </li>
               ) : (
