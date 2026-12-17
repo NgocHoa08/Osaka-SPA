@@ -1,6 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
@@ -31,8 +34,22 @@ public interface IEmailTransport
 
 public class MailKitEmailTransport : IEmailTransport
 {
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
     public async Task SendAsync(EmailMessagePayload payload, CancellationToken ct = default)
     {
+        if (payload.SmtpHost.Equals("api:brevo", StringComparison.OrdinalIgnoreCase))
+        {
+            await SendViaBrevoApiAsync(payload, ct);
+            return;
+        }
+
+        if (payload.SmtpHost.Equals("api:resend", StringComparison.OrdinalIgnoreCase))
+        {
+            await SendViaResendApiAsync(payload, ct);
+            return;
+        }
+
         var msg = new MimeMessage();
         msg.From.Add(new MailboxAddress(payload.FromName, payload.FromEmail));
         msg.To.Add(MailboxAddress.Parse(payload.ToEmail));
@@ -52,16 +69,98 @@ public class MailKitEmailTransport : IEmailTransport
                 ? SecureSocketOptions.SslOnConnect
                 : SecureSocketOptions.StartTls;
 
-        await client.ConnectAsync(payload.SmtpHost, payload.SmtpPort, socketOpts, ct);
-        if (!string.IsNullOrWhiteSpace(payload.Username))
+        try
         {
-            var pwd = payload.SmtpHost.Contains("gmail.com", StringComparison.OrdinalIgnoreCase)
-                ? payload.Password.Replace(" ", "")
-                : payload.Password;
-            await client.AuthenticateAsync(payload.Username, pwd, ct);
+            await client.ConnectAsync(payload.SmtpHost, payload.SmtpPort, socketOpts, ct);
+            if (!string.IsNullOrWhiteSpace(payload.Username))
+            {
+                var pwd = payload.SmtpHost.Contains("gmail.com", StringComparison.OrdinalIgnoreCase)
+                    ? payload.Password.Replace(" ", "")
+                    : payload.Password;
+                await client.AuthenticateAsync(payload.Username, pwd, ct);
+            }
+            await client.SendAsync(new MailKit.SendRequest(msg), ct);
+            await client.DisconnectAsync(true, ct);
         }
-        await client.SendAsync(new MailKit.SendRequest(msg), ct);
-        await client.DisconnectAsync(true, ct);
+        catch (TimeoutException ex)
+        {
+            throw new InvalidOperationException(
+                "Kết nối SMTP hết thời gian (Render gói Free chặn cổng SMTP 25/465/587). Hãy chuyển sang chế độ 'Brevo API (HTTPS)' hoặc 'Resend API (HTTPS)' trong Cấu hình Mail.",
+                ex);
+        }
+        catch (Exception ex) when (ex.Message.Contains("timed out", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Kết nối SMTP hết thời gian (Render gói Free chặn cổng SMTP 25/465/587). Hãy chuyển sang chế độ 'Brevo API (HTTPS)' hoặc 'Resend API (HTTPS)' trong Cấu hình Mail.",
+                ex);
+        }
+    }
+
+    private static async Task SendViaBrevoApiAsync(EmailMessagePayload payload, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(payload.Password))
+            throw new InvalidOperationException("Chưa nhập Brevo API Key (xkeysib-...).");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email");
+        req.Headers.Add("api-key", payload.Password.Trim());
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        var body = new
+        {
+            sender = new { name = payload.FromName, email = payload.FromEmail },
+            to = new[] { new { email = payload.ToEmail } },
+            subject = payload.Subject,
+            htmlContent = payload.HtmlBody,
+            textContent = payload.PlainTextBody,
+        };
+        req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+
+        using var res = await Http.SendAsync(req, ct);
+        if (!res.IsSuccessStatusCode)
+        {
+            var errText = await res.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException($"Brevo API ({(int)res.StatusCode}): {ExtractApiError(errText)}");
+        }
+    }
+
+    private static async Task SendViaResendApiAsync(EmailMessagePayload payload, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(payload.Password))
+            throw new InvalidOperationException("Chưa nhập Resend API Key (re_...).");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", payload.Password.Trim());
+        req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        var body = new
+        {
+            from = $"{payload.FromName} <{payload.FromEmail}>",
+            to = new[] { payload.ToEmail },
+            subject = payload.Subject,
+            html = payload.HtmlBody,
+            text = payload.PlainTextBody,
+        };
+        req.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+
+        using var res = await Http.SendAsync(req, ct);
+        if (!res.IsSuccessStatusCode)
+        {
+            var errText = await res.Content.ReadAsStringAsync(ct);
+            throw new InvalidOperationException($"Resend API ({(int)res.StatusCode}): {ExtractApiError(errText)}");
+        }
+    }
+
+    private static string ExtractApiError(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "Lỗi không xác định";
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            if (doc.RootElement.TryGetProperty("message", out var msg))
+                return msg.GetString() ?? raw;
+        }
+        catch { /* ignore */ }
+        return raw.Length > 300 ? raw[..300] : raw;
     }
 }
 
@@ -236,16 +335,21 @@ public class EmailService(
             return new EmailActionResultDto(false, "Vui lòng điền Máy chủ SMTP và Email người gửi rồi lưu cấu hình trước khi gửi thử.");
 
         var nowStr = BookingLogic.NowVietnam(clock).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var modeLabel = setting.SmtpHost.Equals("api:brevo", StringComparison.OrdinalIgnoreCase)
+            ? "Brevo HTTP API (HTTPS 443)"
+            : setting.SmtpHost.Equals("api:resend", StringComparison.OrdinalIgnoreCase)
+                ? "Resend HTTP API (HTTPS 443)"
+                : $"{setting.SmtpHost}:{setting.SmtpPort}";
         var subject = "[Osaka Spa] Kiểm tra cấu hình gửi email thành công";
         var html = WrapLayout(
             "Kiểm tra cấu hình Email",
-            "Kết nối máy chủ SMTP của Osaka Spa đã hoạt động!",
+            "Kết nối gửi email của Osaka Spa đã hoạt động!",
             $"""
             <p style="margin:0 0 12px;color:#333;">Xin chào,</p>
             <p style="margin:0 0 14px;color:#333;">Đây là thư kiểm tra tự động gửi từ hệ thống quản trị <strong>Osaka Spa</strong> lúc <strong>{H(nowStr)}</strong>.</p>
             <table style="width:100%;border-collapse:collapse;background:#faf6ef;border-radius:8px;overflow:hidden;margin:12px 0;">
-              <tr><td style="padding:10px 14px;color:#666;width:42%;">Máy chủ SMTP</td><td style="padding:10px 14px;font-weight:600;color:#222;">{H(setting.SmtpHost)}:{setting.SmtpPort}</td></tr>
-              <tr><td style="padding:10px 14px;color:#666;border-top:1px solid #eadfcd;">Bảo mật</td><td style="padding:10px 14px;font-weight:600;color:#222;border-top:1px solid #eadfcd;">{(setting.UseSsl ? "SSL/TLS" : "Không mã hóa")}</td></tr>
+              <tr><td style="padding:10px 14px;color:#666;width:42%;">Phương thức gửi</td><td style="padding:10px 14px;font-weight:600;color:#222;">{H(modeLabel)}</td></tr>
+              <tr><td style="padding:10px 14px;color:#666;border-top:1px solid #eadfcd;">Bảo mật</td><td style="padding:10px 14px;font-weight:600;color:#222;border-top:1px solid #eadfcd;">{(setting.UseSsl ? "HTTPS / SSL-TLS" : "Không mã hóa")}</td></tr>
               <tr><td style="padding:10px 14px;color:#666;border-top:1px solid #eadfcd;">Người gửi</td><td style="padding:10px 14px;font-weight:600;color:#222;border-top:1px solid #eadfcd;">{H(setting.FromName)} &lt;{H(setting.FromEmail)}&gt;</td></tr>
             </table>
             <p style="margin:14px 0 0;color:#555;font-size:13px;">Bạn có thể bật công tắc <strong>Bật gửi email tự động</strong> để hệ thống tự nhận thông báo đơn mới và gửi xác nhận cho khách hàng.</p>

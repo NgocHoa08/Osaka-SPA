@@ -12,6 +12,10 @@ const APP_PASSWORD_LINKS = {
   gmail: 'https://myaccount.google.com/apppasswords',
   outlook: 'https://account.microsoft.com/security',
   zoho: 'https://accounts.zoho.com/home#security/security_pwd',
+  brevoRegister: 'https://app.brevo.com/account/register',
+  brevoApiKey: 'https://app.brevo.com/settings/keys/api',
+  brevoSenders: 'https://app.brevo.com/senders/list',
+  resendApiKey: 'https://resend.com/api-keys',
 } as const;
 
 function getAppPasswordLink(host: string): { label: string; url: string } {
@@ -194,6 +198,31 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
     }
   };
 
+  const mailMode: 'brevo' | 'resend' | 'smtp' =
+    smtpHost.trim().toLowerCase() === 'api:brevo'
+      ? 'brevo'
+      : smtpHost.trim().toLowerCase() === 'api:resend'
+        ? 'resend'
+        : 'smtp';
+
+  const switchMode = (next: 'brevo' | 'resend' | 'smtp') => {
+    if (next === 'brevo') {
+      setSmtpHost('api:brevo');
+      setSmtpPort('443');
+      setUseSsl(true);
+    } else if (next === 'resend') {
+      setSmtpHost('api:resend');
+      setSmtpPort('443');
+      setUseSsl(true);
+    } else {
+      if (smtpHost.trim().toLowerCase().startsWith('api:')) {
+        setSmtpHost('smtp.gmail.com');
+        setSmtpPort('587');
+        setUseSsl(true);
+      }
+    }
+  };
+
   if (loading && !settings) {
     return <p style={{ opacity: 0.8, padding: 20 }}>Đang tải cấu hình Email...</p>;
   }
@@ -214,18 +243,18 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
         </span>
       </div>
 
-      {!enabled && username.trim() && (settings?.hasPassword || password.trim()) && (
+      {!enabled && (mailMode !== 'smtp' || username.trim()) && (settings?.hasPassword || password.trim()) && (
         <div className="mail-test-msg mail-test-msg--err" style={{ marginBottom: 16 }}>
-          Bạn đã nhập tài khoản SMTP nhưng công tắc <strong>“Bật gửi email tự động”</strong> vẫn đang tắt nên hệ thống chưa gửi thư khi có đơn mới. Hãy tích bật công tắc bên dưới rồi bấm <strong>Lưu cấu hình Mail</strong>.
+          Bạn đã nhập thông tin gửi thư nhưng công tắc <strong>“Bật gửi email tự động”</strong> vẫn đang tắt nên hệ thống chưa gửi thư khi có đơn mới. Hãy tích bật công tắc bên dưới rồi bấm <strong>Lưu cấu hình Mail</strong>.
         </div>
       )}
 
       <form onSubmit={onSave} className="mail-grid">
-        {/* Card 1: SMTP Outgoing Server */}
+        {/* Card 1: Outgoing Mail Transport (HTTPS API or SMTP) */}
         <div className="art-card">
           <div className="art-card__head" style={{ marginBottom: 12 }}>
             <h3 className="art-card__title" style={{ marginBottom: 4 }}>
-              1. Máy chủ gửi mail (SMTP)
+              1. Phương thức gửi mail (HTTPS API hoặc SMTP)
             </h3>
             <label className="mail-master-toggle">
               <input
@@ -239,114 +268,183 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
             </label>
           </div>
 
-          <div className="mail-presets" role="group" aria-label="Mẫu cấu hình SMTP phổ biến">
-            <small>Chọn nhanh:</small>
-            {SMTP_PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                className="branch-chip"
-                onClick={() => {
-                  setSmtpHost(p.host);
-                  setSmtpPort(String(p.port));
-                  setUseSsl(p.useSsl);
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
+          <div className="branch-chips" role="group" aria-label="Chọn phương thức gửi email" style={{ marginBottom: 12 }}>
+            <button
+              type="button"
+              className={`branch-chip ${mailMode === 'brevo' ? 'is-active' : ''}`}
+              onClick={() => switchMode('brevo')}
+            >
+              Brevo API · HTTPS (Khuyên dùng Render Free)
+            </button>
+            <button
+              type="button"
+              className={`branch-chip ${mailMode === 'resend' ? 'is-active' : ''}`}
+              onClick={() => switchMode('resend')}
+            >
+              Resend API · HTTPS
+            </button>
+            <button
+              type="button"
+              className={`branch-chip ${mailMode === 'smtp' ? 'is-active' : ''}`}
+              onClick={() => switchMode('smtp')}
+            >
+              SMTP (Local / VPS)
+            </button>
           </div>
 
+          {mailMode === 'smtp' && (
+            <div className="mail-presets" role="group" aria-label="Mẫu cấu hình SMTP phổ biến">
+              <small>Chọn nhanh:</small>
+              {SMTP_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  className="branch-chip"
+                  onClick={() => {
+                    setSmtpHost(p.host);
+                    setSmtpPort(String(p.port));
+                    setUseSsl(p.useSsl);
+                  }}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="art-meta-grid" style={{ marginTop: 12 }}>
-            <label className="cfg-field">
-              <span>Máy chủ SMTP (Host)*</span>
-              <input
-                className="input"
-                aria-label="Máy chủ SMTP"
-                placeholder="smtp.gmail.com"
-                value={smtpHost}
-                onChange={(e) => setSmtpHost(e.target.value)}
-              />
-            </label>
-            <div className="cfg-row-2">
-              <label className="cfg-field">
-                <span>Cổng (Port)*</span>
+            {mailMode === 'smtp' ? (
+              <>
+                <label className="cfg-field">
+                  <span>Máy chủ SMTP (Host)*</span>
+                  <input
+                    className="input"
+                    aria-label="Máy chủ SMTP"
+                    placeholder="smtp.gmail.com"
+                    value={smtpHost}
+                    onChange={(e) => setSmtpHost(e.target.value)}
+                  />
+                </label>
+                <div className="cfg-row-2">
+                  <label className="cfg-field">
+                    <span>Cổng (Port)*</span>
+                    <input
+                      className="input"
+                      aria-label="Cổng SMTP"
+                      type="number"
+                      min={1}
+                      max={65535}
+                      value={smtpPort}
+                      onChange={(e) => setSmtpPort(e.target.value)}
+                    />
+                  </label>
+                  <label className="cfg-check" style={{ alignSelf: 'end', height: 38 }}>
+                    <input
+                      type="checkbox"
+                      checked={useSsl}
+                      onChange={(e) => setUseSsl(e.target.checked)}
+                    />
+                    <span>Dùng SSL/TLS</span>
+                  </label>
+                </div>
+
+                <label className="cfg-field">
+                  <span>Tài khoản đăng nhập SMTP (Username)</span>
+                  <input
+                    className="input"
+                    aria-label="Tài khoản SMTP"
+                    placeholder="your-email@gmail.com"
+                    autoComplete="off"
+                    value={username}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setUsername(next);
+                      if (
+                        next.includes('@') &&
+                        (!fromEmail || fromEmail === 'osakaspavn@gmail.com' || fromEmail === username)
+                      ) {
+                        setFromEmail(next.trim());
+                      }
+                    }}
+                  />
+                </label>
+                <label className="cfg-field">
+                  <span className="cfg-field__label-row">
+                    <span>
+                      Mật khẩu ứng dụng (App Password){' '}
+                      {settings?.hasPassword && <em className="pw-saved-tag">Đã lưu</em>}
+                    </span>
+                    <a
+                      href={getAppPasswordLink(smtpHost).url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mail-ext-link"
+                    >
+                      {getAppPasswordLink(smtpHost).label}
+                    </a>
+                  </span>
+                  <input
+                    className="input"
+                    type="password"
+                    aria-label="Mật khẩu SMTP"
+                    autoComplete="new-password"
+                    placeholder={
+                      settings?.hasPassword
+                        ? 'Để trống nếu giữ nguyên mật khẩu đã lưu'
+                        : 'Nhập App Password 16 ký tự (Gmail)'
+                    }
+                    value={password}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPassword(val);
+                      if (val) {
+                        setClearPassword(false);
+                        if (!enabled) setEnabled(true);
+                      }
+                    }}
+                  />
+                </label>
+              </>
+            ) : (
+              <label className="cfg-field art-meta-grid__full">
+                <span className="cfg-field__label-row">
+                  <span>
+                    {mailMode === 'brevo' ? 'Brevo API Key (xkeysib-...)*' : 'Resend API Key (re_...)*'}{' '}
+                    {settings?.hasPassword && <em className="pw-saved-tag">Đã lưu key</em>}
+                  </span>
+                  <a
+                    href={mailMode === 'brevo' ? APP_PASSWORD_LINKS.brevoApiKey : APP_PASSWORD_LINKS.resendApiKey}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mail-ext-link"
+                  >
+                    {mailMode === 'brevo' ? 'Lấy Brevo API Key ↗' : 'Lấy Resend API Key ↗'}
+                  </a>
+                </span>
                 <input
                   className="input"
-                  aria-label="Cổng SMTP"
-                  type="number"
-                  min={1}
-                  max={65535}
-                  value={smtpPort}
-                  onChange={(e) => setSmtpPort(e.target.value)}
+                  type="password"
+                  aria-label="Email API Key"
+                  autoComplete="new-password"
+                  placeholder={
+                    settings?.hasPassword
+                      ? 'Để trống nếu giữ nguyên API Key đã lưu'
+                      : mailMode === 'brevo'
+                        ? 'Dán Brevo API Key (bắt đầu bằng xkeysib-...)'
+                        : 'Dán Resend API Key (bắt đầu bằng re_...)'
+                  }
+                  value={password}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPassword(val);
+                    if (val) {
+                      setClearPassword(false);
+                      if (!enabled) setEnabled(true);
+                    }
+                  }}
                 />
               </label>
-              <label className="cfg-check" style={{ alignSelf: 'end', height: 38 }}>
-                <input
-                  type="checkbox"
-                  checked={useSsl}
-                  onChange={(e) => setUseSsl(e.target.checked)}
-                />
-                <span>Dùng SSL/TLS</span>
-              </label>
-            </div>
-
-            <label className="cfg-field">
-              <span>Tài khoản đăng nhập SMTP (Username)</span>
-              <input
-                className="input"
-                aria-label="Tài khoản SMTP"
-                placeholder="your-email@gmail.com"
-                autoComplete="off"
-                value={username}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setUsername(next);
-                  if (
-                    next.includes('@') &&
-                    (!fromEmail || fromEmail === 'osakaspavn@gmail.com' || fromEmail === username)
-                  ) {
-                    setFromEmail(next.trim());
-                  }
-                }}
-              />
-            </label>
-            <label className="cfg-field">
-              <span className="cfg-field__label-row">
-                <span>
-                  Mật khẩu ứng dụng (App Password){' '}
-                  {settings?.hasPassword && <em className="pw-saved-tag">Đã lưu mật khẩu</em>}
-                </span>
-                <a
-                  href={getAppPasswordLink(smtpHost).url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mail-ext-link"
-                >
-                  {getAppPasswordLink(smtpHost).label}
-                </a>
-              </span>
-              <input
-                className="input"
-                type="password"
-                aria-label="Mật khẩu SMTP"
-                autoComplete="new-password"
-                placeholder={
-                  settings?.hasPassword
-                    ? 'Để trống nếu giữ nguyên mật khẩu đã lưu'
-                    : 'Nhập App Password 16 ký tự (Gmail)'
-                }
-                value={password}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setPassword(val);
-                  if (val) {
-                    setClearPassword(false);
-                    if (!enabled) setEnabled(true);
-                  }
-                }}
-              />
-            </label>
+            )}
 
             {settings?.hasPassword && (
               <label className="cfg-check art-meta-grid__full" style={{ fontSize: 13, opacity: 0.85 }}>
@@ -355,17 +453,29 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
                   checked={clearPassword}
                   onChange={(e) => setClearPassword(e.target.checked)}
                 />
-                <span>Xóa mật khẩu SMTP đã lưu</span>
+                <span>{mailMode === 'smtp' ? 'Xóa mật khẩu SMTP đã lưu' : 'Xóa API Key đã lưu'}</span>
               </label>
             )}
 
             <label className="cfg-field">
-              <span>Email người gửi (From Email)*</span>
+              <span className="cfg-field__label-row">
+                <span>Email người gửi (From Email)*</span>
+                {mailMode === 'brevo' && (
+                  <a
+                    href={APP_PASSWORD_LINKS.brevoSenders}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mail-ext-link"
+                  >
+                    Xác minh Gmail gửi ↗
+                  </a>
+                )}
+              </span>
               <input
                 className="input"
                 aria-label="Email người gửi"
                 type="email"
-                placeholder="osakaspavn@gmail.com"
+                placeholder="your-email@gmail.com"
                 value={fromEmail}
                 onChange={(e) => setFromEmail(e.target.value)}
               />
@@ -386,40 +496,86 @@ export function EmailConfigPanel({ onSavedCatalog, onAuthError, toast }: EmailCo
               <input
                 className="input"
                 aria-label="Địa chỉ website"
-                placeholder="https://osakaspa.vn hoặc http://localhost:5173"
+                placeholder="https://osaka-spa.vercel.app"
                 value={siteUrl}
                 onChange={(e) => setSiteUrl(e.target.value)}
               />
             </label>
           </div>
 
-          <div className="mail-hint">
-            <strong style={{ color: 'var(--c-gold)' }}>Link lấy nhanh Mật khẩu ứng dụng (App Password):</strong>
-            <ul className="mail-hint__list">
-              <li>
-                <strong>Gmail:</strong> Bước 1:{' '}
-                <a href={APP_PASSWORD_LINKS.gmail2fa} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
-                  Bật Xác minh 2 bước (2FA) ↗
-                </a>{' '}
-                → Bước 2:{' '}
-                <a href={APP_PASSWORD_LINKS.gmail} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
-                  Tạo Mật khẩu ứng dụng Google (16 ký tự) ↗
-                </a>
-              </li>
-              <li>
-                <strong>Outlook / Microsoft 365:</strong>{' '}
-                <a href={APP_PASSWORD_LINKS.outlook} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
-                  Bảo mật tài khoản Microsoft (App Password) ↗
-                </a>
-              </li>
-              <li>
-                <strong>Zoho Mail:</strong>{' '}
-                <a href={APP_PASSWORD_LINKS.zoho} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
-                  App-Specific Passwords Zoho ↗
-                </a>
-              </li>
-            </ul>
-          </div>
+          {mailMode === 'brevo' ? (
+            <div className="mail-hint">
+              <strong style={{ color: 'var(--c-gold)' }}>
+                Hướng dẫn gửi mail miễn phí trên Render Free (300 mail/ngày, không cần mua tên miền):
+              </strong>
+              <ul className="mail-hint__list">
+                <li>
+                  Bước 1:{' '}
+                  <a href={APP_PASSWORD_LINKS.brevoRegister} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Đăng ký tài khoản Brevo miễn phí bằng Gmail ↗
+                  </a>
+                </li>
+                <li>
+                  Bước 2: Vào{' '}
+                  <a href={APP_PASSWORD_LINKS.brevoApiKey} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    SMTP &amp; API → API Keys ↗
+                  </a>{' '}
+                  → bấm <strong>Generate a new API key</strong> → copy dán vào ô <strong>Brevo API Key</strong> ở trên.
+                </li>
+                <li>
+                  Bước 3: Điền đúng Gmail bạn dùng đăng ký Brevo vào ô <strong>Email người gửi</strong> (có thể thêm/xác minh thêm tại{' '}
+                  <a href={APP_PASSWORD_LINKS.brevoSenders} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Senders ↗
+                  </a>
+                  ) → bấm <strong>Lưu cấu hình Mail</strong> → bấm <strong>Gửi email thử</strong>!
+                </li>
+              </ul>
+            </div>
+          ) : mailMode === 'resend' ? (
+            <div className="mail-hint">
+              <strong style={{ color: 'var(--c-gold)' }}>Hướng dẫn Resend API (HTTPS 443 — chạy tốt trên Render Free):</strong>
+              <ul className="mail-hint__list">
+                <li>
+                  Tạo API Key tại{' '}
+                  <a href={APP_PASSWORD_LINKS.resendApiKey} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    resend.com/api-keys ↗
+                  </a>
+                  . Nếu chưa xác minh tên miền riêng, dùng <code>onboarding@resend.dev</code> để test về chính email đăng ký Resend.
+                </li>
+              </ul>
+            </div>
+          ) : (
+            <div className="mail-hint">
+              <strong style={{ color: 'var(--c-gold)' }}>
+                Lưu ý Render Free &amp; Link lấy Mật khẩu ứng dụng (App Password):
+              </strong>
+              <ul className="mail-hint__list">
+                <li>
+                  <strong>Quan trọng:</strong> Render gói Free <strong>chặn cổng SMTP 25/465/587</strong> (gây lỗi <code>timed out</code>). Nếu đang chạy trên Render Free, hãy bấm nút <strong>Brevo API · HTTPS</strong> ở trên để gửi qua cổng 443!
+                </li>
+                <li>
+                  <strong>Gmail (Local / VPS):</strong>{' '}
+                  <a href={APP_PASSWORD_LINKS.gmail2fa} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Bật 2FA ↗
+                  </a>{' '}
+                  →{' '}
+                  <a href={APP_PASSWORD_LINKS.gmail} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Tạo App Password 16 ký tự ↗
+                  </a>
+                </li>
+                <li>
+                  <strong>Outlook:</strong>{' '}
+                  <a href={APP_PASSWORD_LINKS.outlook} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Microsoft Security ↗
+                  </a>{' '}
+                  · <strong>Zoho:</strong>{' '}
+                  <a href={APP_PASSWORD_LINKS.zoho} target="_blank" rel="noopener noreferrer" className="mail-ext-link">
+                    Zoho App Passwords ↗
+                  </a>
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Card 2: Order Recipient Emails & Automation Rules */}
