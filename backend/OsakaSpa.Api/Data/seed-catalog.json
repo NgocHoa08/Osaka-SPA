@@ -1,0 +1,1374 @@
+{
+  "branches": [
+    {
+      "id": "nghia-tan",
+      "name": "Cơ sở Nghĩa Tân",
+      "shortName": "Nghĩa Tân",
+      "address": "108/24 Phố Nghĩa Tân, phường Nghĩa Đô, thành phố Hà Nội",
+      "phone": "0912 110 729",
+      "hours": "08:30 – 21:00",
+      "capacity": 6,
+      "image": "/assets/figma/6c7503ed915fe254.png",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=108%2F24%20Ph%E1%BB%91%20Ngh%C4%A9a%20T%C3%A2n%2C%20Ngh%C4%A9a%20%C4%90%C3%B4%2C%20H%C3%A0%20N%E1%BB%99i",
+      "mapEmbed": "https://maps.google.com/maps?q=108%2F24%20Ph%E1%BB%91%20Ngh%C4%A9a%20T%C3%A2n%2C%20Ngh%C4%A9a%20%C4%90%C3%B4%2C%20H%C3%A0%20N%E1%BB%99i&z=16&output=embed"
+    },
+    {
+      "id": "linh-nam",
+      "name": "Cơ sở Lĩnh Nam",
+      "shortName": "Lĩnh Nam",
+      "address": "125/250 đường Lĩnh Nam, phường Vĩnh Hưng, thành phố Hà Nội",
+      "phone": "0912 110 729",
+      "hours": "08:30 – 21:00",
+      "capacity": 8,
+      "image": "/assets/figma/71757b9242d1b521.png",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=125%2F250%20L%C4%A9nh%20Nam%2C%20V%C4%A9nh%20H%C6%B0ng%2C%20H%C3%A0%20N%E1%BB%99i",
+      "mapEmbed": "https://maps.google.com/maps?q=125%2F250%20L%C4%A9nh%20Nam%2C%20V%C4%A9nh%20H%C6%B0ng%2C%20H%C3%A0%20N%E1%BB%99i&z=16&output=embed"
+    },
+    {
+      "id": "phu-do",
+      "name": "Cơ sở Phú Đô",
+      "shortName": "Phú Đô",
+      "address": "Số 6B, ngõ 34, phố Phú Đô, phường Từ Liêm,  thành phố Hà Nội",
+      "phone": "0912 110 729",
+      "hours": "08:30 – 21:00",
+      "capacity": 5,
+      "image": "/assets/figma/7af74c59232a9604.png",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=6B%20ng%C3%B5%2034%20Ph%C3%BA%20%C4%90%C3%B4%2C%20T%E1%BB%AB%20Li%C3%AAm%2C%20H%C3%A0%20N%E1%BB%99i",
+      "mapEmbed": "https://maps.google.com/maps?q=6B%20ng%C3%B5%2034%20Ph%C3%BA%20%C4%90%C3%B4%2C%20T%E1%BB%AB%20Li%C3%AAm%2C%20H%C3%A0%20N%E1%BB%99i&z=16&output=embed"
+    }
+  ],
+  "services": [
+    {
+      "slug": "goi-dau-duong-sinh",
+      "name": "Gội đầu dưỡng sinh",
+      "tabLabel": "Gội đầu dưỡng sinh",
+      "shortDesc": "Kết hợp gội đầu, massage và chăm sóc da đầu, giúp thư giãn tinh thần, giảm căng thẳng và nuôi dưỡng mái tóc.",
+      "cardImage": "/assets/figma/5e892d1b2dfd9e02.png",
+      "featured": true,
+      "hero": {
+        "image": "/assets/figma/2156b5cbd572eb63.png",
+        "eyebrow": "Gội đầu dưỡng sinh",
+        "title": "Thảnh thơi tâm trí nuôi dưỡng mái tóc",
+        "subtitle": "Gội đầu thảo dược kết hợp massage da đầu, cổ vai gáy theo phương pháp dưỡng sinh Nhật Bản – xua tan mệt mỏi, ngủ ngon hơn."
+      },
+      "intro": {
+        "title": "Gội đầu dưỡng sinh là?",
+        "lead": "Không chỉ là gội sạch, đó là liệu pháp chăm sóc từ da đầu đến tinh thần.",
+        "paragraphs": [
+          "Gội đầu dưỡng sinh kết hợp thảo dược thiên nhiên với kỹ thuật day ấn huyệt vùng đầu, cổ, vai gáy, giúp khí huyết lưu thông và giảm đau đầu, căng thẳng.",
+          "Liệu trình mang lại cảm giác nhẹ nhõm, thư thái và giúp mái tóc chắc khỏe, óng mượt từ gốc."
+        ],
+        "image": "/assets/figma/5e892d1b2dfd9e02.png",
+        "thumbs": [
+          "/assets/figma/7af74c59232a9604.png",
+          "/assets/figma/04fc9e72d132570b.png",
+          "/assets/figma/2156b5cbd572eb63.png",
+          "/assets/figma/118e5176ad07728a.png"
+        ]
+      },
+      "problems": [
+        {
+          "title": "Đau đầu, căng thẳng",
+          "text": "Áp lực công việc khiến bạn thường xuyên đau đầu, khó tập trung.",
+          "image": "/assets/figma/a4b4ee6423f896f7.png"
+        },
+        {
+          "title": "Mất ngủ, ngủ không sâu",
+          "text": "Tâm trí luôn bận rộn, khó đi vào giấc ngủ và hay thức giấc giữa đêm.",
+          "image": "/assets/figma/1f510c2b47c14036.png"
+        },
+        {
+          "title": "Da đầu bết, gàu ngứa",
+          "text": "Khói bụi, mồ hôi và hóa chất khiến da đầu nhạy cảm, tóc yếu dễ gãy rụng.",
+          "image": "/assets/figma/5e892d1b2dfd9e02.png"
+        },
+        {
+          "title": "Cổ vai gáy mỏi nhừ",
+          "text": "Ngồi máy tính nhiều giờ liền khiến vùng cổ vai gáy căng cứng, nặng nề.",
+          "image": "/assets/figma/602150e24224832c.png"
+        }
+      ],
+      "process": [
+        {
+          "title": "01 - Tư vấn da đầu",
+          "text": "Kiểm tra tình trạng da đầu, tóc và chọn thảo dược phù hợp.",
+          "image": "/assets/figma/646ba8eeec6d1eb3.png"
+        },
+        {
+          "title": "02 - Massage thư giãn",
+          "text": "Day ấn huyệt vùng mặt, đầu và cổ vai gáy giúp thả lỏng.",
+          "image": "/assets/figma/04fc9e72d132570b.png"
+        },
+        {
+          "title": "03 - Gội thảo dược",
+          "text": "Gội sạch bằng dầu gội thảo mộc, xả nước ấm và ủ tóc.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "04 - Sấy & trà thảo mộc",
+          "text": "Sấy khô nhẹ nhàng và thưởng thức trà thảo mộc ấm nóng.",
+          "image": "/assets/figma/7af74c59232a9604.png"
+        }
+      ],
+      "benefits": [
+        {
+          "title": "Giảm căng thẳng",
+          "text": "Day ấn huyệt vùng đầu giúp tinh thần nhẹ nhõm.",
+          "icon": "/assets/figma/f3857c551db2e437.svg"
+        },
+        {
+          "title": "Lưu thông khí huyết",
+          "text": "Hỗ trợ tuần hoàn máu lên não, giảm đau đầu.",
+          "icon": "/assets/figma/05ed93f9636496d9.svg"
+        },
+        {
+          "title": "Ngủ ngon hơn",
+          "text": "Thư giãn sâu, dễ đi vào giấc ngủ.",
+          "icon": "/assets/figma/9da5ac9fb8849039.svg"
+        },
+        {
+          "title": "Tóc chắc khỏe",
+          "text": "Thảo dược nuôi dưỡng da đầu và chân tóc.",
+          "icon": "/assets/figma/951215bb0a83aa36.svg"
+        }
+      ],
+      "spaces": [
+        {
+          "title": "Không gian massage dưỡng sinh",
+          "text": "Phòng trị liệu ấm áp với gỗ tự nhiên, ánh sáng dịu và hương tinh dầu thảo mộc, mang lại cảm giác bình yên ngay khi bước vào.",
+          "image": "/assets/figma/d45d2eecaf1a91f8.png",
+          "imagePos": "center 88%"
+        },
+        {
+          "title": "Phòng trị liệu riêng tư",
+          "text": "Phòng đôi và phòng riêng được cách âm, thích hợp cho cặp đôi, gia đình hoặc khách hàng cần sự riêng tư tuyệt đối.",
+          "image": "/assets/figma/ccc94b6def4016e7.png"
+        },
+        {
+          "title": "Khu gội đầu dưỡng sinh",
+          "text": "Ghế gội thư giãn chuẩn Nhật, hệ thống nước ấm và thảo dược giúp da đầu được làm sạch, thư thái và nuôi dưỡng.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "Khu ngâm chân thảo dược",
+          "text": "Không gian xanh mát với bồn ngâm chân thảo mộc, hỗ trợ lưu thông khí huyết và giảm mệt mỏi sau ngày dài.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "Sảnh đón tiếp",
+          "text": "Đội ngũ lễ tân tận tình đón tiếp, tư vấn liệu trình và mời bạn thưởng thức trà thảo mộc trước mỗi buổi chăm sóc.",
+          "image": "/assets/figma/6c7503ed915fe254.png"
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Một buổi gội đầu dưỡng sinh kéo dài bao lâu?",
+          "a": "Tùy gói bạn chọn, liệu trình kéo dài từ 45 đến 90 phút, bao gồm massage, gội thảo dược và sấy tóc."
+        },
+        {
+          "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+          "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để Osaka Spa chuẩn bị phòng và kỹ thuật viên phù hợp. Bạn có thể đặt lịch online ngay trên website, gọi hotline 0912 110 729 hoặc nhắn tin qua Fanpage. Khách vãng lai vẫn được phục vụ nếu còn giường trống."
+        },
+        {
+          "q": "Gội đầu dưỡng sinh có phù hợp với bà bầu không?",
+          "a": "Có. Osaka Spa có quy trình riêng cho mẹ bầu từ tháng thứ 4, tránh các huyệt nhạy cảm và dùng thảo dược lành tính. Vui lòng báo trước khi đặt lịch."
+        },
+        {
+          "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+          "a": "Tất cả cơ sở của Osaka Spa mở cửa từ 08:30 đến 21:00 hàng ngày, kể cả thứ Bảy, Chủ nhật và ngày lễ. Lượt khách cuối được nhận sao cho liệu trình kết thúc trước 21:00."
+        },
+        {
+          "q": "Nên gội đầu dưỡng sinh bao lâu một lần?",
+          "a": "Để duy trì hiệu quả thư giãn, bạn nên trải nghiệm 1–2 lần mỗi tuần."
+        }
+      ]
+    },
+    {
+      "slug": "massage-body",
+      "name": "Massage body",
+      "tabLabel": "Massage body",
+      "shortDesc": "Áp dụng các động tác massage toàn thân, giúp thư giãn cơ bắp, giảm căng mỏi và phục hồi năng lượng hiệu quả.",
+      "cardImage": "/assets/figma/521051334cda7f5c.png",
+      "featured": true,
+      "hero": {
+        "image": "/assets/figma/934fa2558456016a.png",
+        "eyebrow": "Massage body",
+        "title": "Thả lỏng toàn thân phục hồi năng lượng",
+        "subtitle": "Massage toàn thân với tinh dầu thiên nhiên và đá nóng – giải tỏa áp lực, phục hồi thể chất sau những ngày làm việc căng thẳng."
+      },
+      "intro": {
+        "title": "Massage body là?",
+        "lead": "Hành trình thư giãn trọn vẹn từ đầu đến chân.",
+        "paragraphs": [
+          "Massage body kết hợp các kỹ thuật xoa bóp, miết, day và ấn huyệt trên toàn cơ thể cùng tinh dầu thảo mộc, giúp cơ bắp mềm mại và tinh thần thư thái.",
+          "Liệu trình phù hợp cho người làm việc văn phòng, vận động nhiều hoặc cần tái tạo năng lượng."
+        ],
+        "image": "/assets/figma/521051334cda7f5c.png",
+        "thumbs": [
+          "/assets/figma/8b2b8b263f56782d.png",
+          "/assets/figma/04fc9e72d132570b.png",
+          "/assets/figma/934fa2558456016a.png",
+          "/assets/figma/3f9f511f6dab35f9.png"
+        ]
+      },
+      "problems": [
+        {
+          "title": "Cơ thể mệt mỏi",
+          "text": "Cảm giác uể oải, thiếu năng lượng kéo dài sau tuần làm việc.",
+          "image": "/assets/figma/1f510c2b47c14036.png"
+        },
+        {
+          "title": "Đau lưng, mỏi vai",
+          "text": "Tư thế ngồi sai khiến lưng và vai thường xuyên đau nhức.",
+          "image": "/assets/figma/602150e24224832c.png"
+        },
+        {
+          "title": "Căng thẳng kéo dài",
+          "text": "Áp lực công việc khiến tinh thần luôn căng như dây đàn.",
+          "image": "/assets/figma/a4b4ee6423f896f7.png"
+        },
+        {
+          "title": "Cơ bắp căng cứng",
+          "text": "Sau tập luyện hoặc vận động nhiều, cơ bắp đau mỏi khó chịu.",
+          "image": "/assets/figma/d459284ad560adef.png"
+        }
+      ],
+      "process": [
+        {
+          "title": "01 - Tư vấn thể trạng",
+          "text": "Lắng nghe nhu cầu và chọn tinh dầu, lực ấn phù hợp.",
+          "image": "/assets/figma/646ba8eeec6d1eb3.png"
+        },
+        {
+          "title": "02 - Ngâm chân thảo dược",
+          "text": "Ngâm chân nước ấm giúp cơ thể thư giãn trước liệu trình.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "03 - Massage toàn thân",
+          "text": "Xoa bóp, day ấn chuyên sâu từ lưng, vai, tay đến chân.",
+          "image": "/assets/figma/8b2b8b263f56782d.png"
+        },
+        {
+          "title": "04 - Chườm đá nóng",
+          "text": "Đá bazan ấm giúp làm mềm cơ và giữ nhiệt lâu.",
+          "image": "/assets/figma/934fa2558456016a.png"
+        }
+      ],
+      "benefits": [
+        {
+          "title": "Thư giãn cơ bắp",
+          "text": "Giúp thả lỏng vùng cơ bắp đang căng cứng.",
+          "icon": "/assets/figma/f3857c551db2e437.svg"
+        },
+        {
+          "title": "Hỗ trợ tuần hoàn",
+          "text": "Các động tác massage nhẹ nhàng hỗ trợ lưu thông máu tại vùng được chăm sóc.",
+          "icon": "/assets/figma/05ed93f9636496d9.svg"
+        },
+        {
+          "title": "Hỗ trợ giấc ngủ",
+          "text": "Giúp cơ thể thư giãn, tạo điều kiện cho giấc ngủ dễ chịu hơn.",
+          "icon": "/assets/figma/9da5ac9fb8849039.svg"
+        },
+        {
+          "title": "Tái tạo năng lượng",
+          "text": "Mang đến khoảng thời gian nghỉ ngơi và chăm sóc bản thân.",
+          "icon": "/assets/figma/951215bb0a83aa36.svg"
+        }
+      ],
+      "spaces": [
+        {
+          "title": "Không gian massage dưỡng sinh",
+          "text": "Phòng trị liệu ấm áp với gỗ tự nhiên, ánh sáng dịu và hương tinh dầu thảo mộc, mang lại cảm giác bình yên ngay khi bước vào.",
+          "image": "/assets/figma/d45d2eecaf1a91f8.png",
+          "imagePos": "center 88%"
+        },
+        {
+          "title": "Phòng trị liệu riêng tư",
+          "text": "Phòng đôi và phòng riêng được cách âm, thích hợp cho cặp đôi, gia đình hoặc khách hàng cần sự riêng tư tuyệt đối.",
+          "image": "/assets/figma/ccc94b6def4016e7.png"
+        },
+        {
+          "title": "Khu gội đầu dưỡng sinh",
+          "text": "Ghế gội thư giãn chuẩn Nhật, hệ thống nước ấm và thảo dược giúp da đầu được làm sạch, thư thái và nuôi dưỡng.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "Khu ngâm chân thảo dược",
+          "text": "Không gian xanh mát với bồn ngâm chân thảo mộc, hỗ trợ lưu thông khí huyết và giảm mệt mỏi sau ngày dài.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "Sảnh đón tiếp",
+          "text": "Đội ngũ lễ tân tận tình đón tiếp, tư vấn liệu trình và mời bạn thưởng thức trà thảo mộc trước mỗi buổi chăm sóc.",
+          "image": "/assets/figma/6c7503ed915fe254.png"
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Massage body kéo dài bao lâu?",
+          "a": "Các gói massage body kéo dài từ 60 đến 120 phút tùy nhu cầu."
+        },
+        {
+          "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+          "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để Osaka Spa chuẩn bị phòng và kỹ thuật viên phù hợp. Bạn có thể đặt lịch online ngay trên website, gọi hotline 0912 110 729 hoặc nhắn tin qua Fanpage. Khách vãng lai vẫn được phục vụ nếu còn giường trống."
+        },
+        {
+          "q": "Tôi có được chọn kỹ thuật viên nam/nữ không?",
+          "a": "Có. Bạn có thể ghi chú yêu cầu trong mục \"Lưu ý khác\" khi đặt lịch, Osaka Spa sẽ sắp xếp phù hợp."
+        },
+        {
+          "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+          "a": "Tất cả cơ sở của Osaka Spa mở cửa từ 08:30 đến 21:00 hàng ngày, kể cả thứ Bảy, Chủ nhật và ngày lễ. Lượt khách cuối được nhận sao cho liệu trình kết thúc trước 21:00."
+        },
+        {
+          "q": "Sau khi massage nên làm gì?",
+          "a": "Bạn nên uống nhiều nước ấm, nghỉ ngơi và tránh tắm ngay trong 1–2 giờ để tinh dầu thẩm thấu tốt nhất."
+        }
+      ]
+    },
+    {
+      "slug": "massage-tri-lieu",
+      "name": "Massage trị liệu",
+      "tabLabel": "Massage trị liệu",
+      "shortDesc": "Tập trung chăm sóc cổ, vai, gáy và đôi chân, giúp giảm căng cứng cơ bắp và mang lại cảm giác thoải mái.",
+      "cardImage": "/assets/figma/3ec53f93585a4540.png",
+      "featured": true,
+      "hero": {
+        "image": "/assets/figma/2cff2bd9a5bb4fe4.png",
+        "imagePos": "center 100%",
+        "eyebrow": "Massage trị liệu",
+        "title": "ĐÁNH THỨC SỰ THƯ THÁI XUA TAN MỌI CĂNG CỨNG",
+        "subtitle": "Massage cổ, vai, gáy, chân chuyên sâu – chăm sóc cơ thể, xoa dịu căng mỏi và tận hưởng những phút giây thư thái."
+      },
+      "intro": {
+        "title": "Massage trị liệu là?",
+        "lead": "Không chỉ là massage, đó là hành trình thả lỏng và phục hồi năng lượng.",
+        "paragraphs": [
+          "Massage trị liệu là sự kết hợp giữa các kỹ thuật xoa bóp, day ấn huyệt và tác động chuyên sâu lên các vùng cơ, giúp thư giãn cơ bắp và giảm cảm giác căng mỏi.",
+          "Trải nghiệm giúp bạn giải tỏa áp lực, phục hồi năng lượng và tận hưởng những phút giây chăm sóc cơ thể một cách trọn vẹn."
+        ],
+        "image": "/assets/figma/7f328c3499b4c362.png",
+        "thumbs": [
+          "/assets/figma/04fc9e72d132570b.png",
+          "/assets/figma/b6776fcb410ebdce.png",
+          "/assets/figma/118e5176ad07728a.png",
+          "/assets/figma/e64e8b76cf8037d4.png"
+        ]
+      },
+      "problems": [
+        {
+          "title": "Căng mỏi cổ – vai – gáy",
+          "text": "Thường xuyên đau mỏi, căng cứng vùng cổ, vai và gáy do ngồi lâu hoặc làm việc liên tục.",
+          "image": "/assets/figma/a4b4ee6423f896f7.png"
+        },
+        {
+          "title": "Nặng mỏi chân",
+          "text": "Cảm giác tê mỏi, nặng chân sau thời gian dài đứng, đi lại hoặc vận động.",
+          "image": "/assets/figma/d459284ad560adef.png"
+        },
+        {
+          "title": "Cơ thể thường xuyên căng cứng",
+          "text": "Các vùng cơ dễ bị căng mỏi, khó chịu sau một ngày làm việc bận rộn.",
+          "image": "/assets/figma/602150e24224832c.png"
+        },
+        {
+          "title": "Mệt mỏi, thiếu thư giãn",
+          "text": "Cảm thấy áp lực, uể oải và mong muốn có thời gian nghỉ ngơi, chăm sóc bản thân.",
+          "image": "/assets/figma/1f510c2b47c14036.png"
+        }
+      ],
+      "process": [
+        {
+          "title": "01 - tư vấn tình trạng",
+          "text": "Kiểm tra tình trạng vùng cơ bắp và xác định nhu cầu chăm sóc.",
+          "image": "/assets/figma/646ba8eeec6d1eb3.png"
+        },
+        {
+          "title": "02 - Làm ấm và thư giãn cơ",
+          "text": "Sử dụng tinh dầu kết hợp các động tác xoa nhẹ, làm ấm vùng cơ cần massage.",
+          "image": "/assets/figma/04fc9e72d132570b.png"
+        },
+        {
+          "title": "03 - Massage chuyên sâu",
+          "text": "Xoa bóp và day cơ tại các vùng cổ, vai, gáy, bàn chân hoặc bắp chân.",
+          "image": "/assets/figma/3f9f511f6dab35f9.png"
+        },
+        {
+          "title": "04 - Bấm huyệt thư giãn",
+          "text": "Ấn các huyệt đạo then chốt giúp khí huyết lưu thông, giảm đau mỏi.",
+          "image": "/assets/figma/118e5176ad07728a.png"
+        },
+        {
+          "title": "05 - Trà thảo mộc",
+          "text": "Thưởng thức trà thảo mộc và nhận tư vấn chăm sóc tại nhà.",
+          "image": "/assets/figma/71757b9242d1b521.png"
+        }
+      ],
+      "benefits": [
+        {
+          "title": "Thư giãn cơ bắp",
+          "text": "Giúp thả lỏng vùng cơ bắp đang căng cứng.",
+          "icon": "/assets/figma/f3857c551db2e437.svg"
+        },
+        {
+          "title": "Hỗ trợ tuần hoàn",
+          "text": "Các động tác massage nhẹ nhàng hỗ trợ lưu thông máu tại vùng được chăm sóc.",
+          "icon": "/assets/figma/05ed93f9636496d9.svg"
+        },
+        {
+          "title": "Hỗ trợ giấc ngủ",
+          "text": "Giúp cơ thể thư giãn, tạo điều kiện cho giấc ngủ dễ chịu hơn.",
+          "icon": "/assets/figma/9da5ac9fb8849039.svg"
+        },
+        {
+          "title": "Tái tạo năng lượng",
+          "text": "Mang đến khoảng thời gian nghỉ ngơi và chăm sóc bản thân.",
+          "icon": "/assets/figma/951215bb0a83aa36.svg"
+        }
+      ],
+      "spaces": [
+        {
+          "title": "Không gian massage dưỡng sinh",
+          "text": "Phòng trị liệu ấm áp với gỗ tự nhiên, ánh sáng dịu và hương tinh dầu thảo mộc, mang lại cảm giác bình yên ngay khi bước vào.",
+          "image": "/assets/figma/d45d2eecaf1a91f8.png",
+          "imagePos": "center 88%"
+        },
+        {
+          "title": "Phòng trị liệu riêng tư",
+          "text": "Phòng đôi và phòng riêng được cách âm, thích hợp cho cặp đôi, gia đình hoặc khách hàng cần sự riêng tư tuyệt đối.",
+          "image": "/assets/figma/ccc94b6def4016e7.png"
+        },
+        {
+          "title": "Khu gội đầu dưỡng sinh",
+          "text": "Ghế gội thư giãn chuẩn Nhật, hệ thống nước ấm và thảo dược giúp da đầu được làm sạch, thư thái và nuôi dưỡng.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "Khu ngâm chân thảo dược",
+          "text": "Không gian xanh mát với bồn ngâm chân thảo mộc, hỗ trợ lưu thông khí huyết và giảm mệt mỏi sau ngày dài.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "Sảnh đón tiếp",
+          "text": "Đội ngũ lễ tân tận tình đón tiếp, tư vấn liệu trình và mời bạn thưởng thức trà thảo mộc trước mỗi buổi chăm sóc.",
+          "image": "/assets/figma/6c7503ed915fe254.png"
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Một liệu trình massage kéo dài bao lâu?",
+          "a": "Mỗi liệu trình massage trị liệu tiêu chuẩn kéo dài 60 phút, bao gồm tư vấn, làm ấm cơ, massage chuyên sâu và bấm huyệt thư giãn."
+        },
+        {
+          "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+          "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để Osaka Spa chuẩn bị phòng và kỹ thuật viên phù hợp. Bạn có thể đặt lịch online ngay trên website, gọi hotline 0912 110 729 hoặc nhắn tin qua Fanpage. Khách vãng lai vẫn được phục vụ nếu còn giường trống."
+        },
+        {
+          "q": "Massage có gây đau hoặc khó chịu không?",
+          "a": "Kỹ thuật viên luôn điều chỉnh lực ấn theo cảm nhận của bạn. Có thể hơi ê nhẹ ở vùng cơ căng cứng trong lần đầu, nhưng tuyệt đối không gây đau. Bạn có thể yêu cầu tăng/giảm lực bất cứ lúc nào."
+        },
+        {
+          "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+          "a": "Tất cả cơ sở của Osaka Spa mở cửa từ 08:30 đến 21:00 hàng ngày, kể cả thứ Bảy, Chủ nhật và ngày lễ. Lượt khách cuối được nhận sao cho liệu trình kết thúc trước 21:00."
+        },
+        {
+          "q": "Bao lâu nên trải nghiệm massage một lần?",
+          "a": "Để duy trì hiệu quả, bạn nên massage trị liệu 1–2 lần mỗi tuần; với tình trạng căng cứng nặng, nên đi liệu trình 5–10 buổi liên tục."
+        }
+      ]
+    },
+    {
+      "slug": "cham-soc-da-mat",
+      "name": "Chăm sóc da mặt",
+      "tabLabel": "Chăm sóc da mặt",
+      "shortDesc": "Làm sạch sâu, cấp ẩm và phục hồi làn da với mỹ phẩm thiên nhiên, giúp da sáng mịn, căng tràn sức sống.",
+      "cardImage": "/assets/figma/0ddd1e199a85c2e8.png",
+      "cardImagePos": "60% 35%",
+      "altCard": {
+        "image": "/assets/figma/0ddd1e199a85c2e8.png",
+        "style": {
+          "width": "166.79%",
+          "height": "165.77%",
+          "left": "-45.54%",
+          "top": "-65.77%"
+        }
+      },
+      "featured": false,
+      "hero": {
+        "image": "/assets/figma/49865ece99eaa886.png",
+        "imagePos": "center 40%",
+        "eyebrow": "Chăm sóc da mặt",
+        "title": "Đánh thức làn da rạng rỡ tự nhiên",
+        "subtitle": "Liệu trình chăm sóc da chuyên sâu theo từng loại da – làm sạch, cấp ẩm, trị mụn và trẻ hóa với mỹ phẩm thiên nhiên Nhật Bản."
+      },
+      "intro": {
+        "title": "Chăm sóc da mặt là?",
+        "lead": "Nuôi dưỡng làn da khỏe đẹp từ bên trong.",
+        "paragraphs": [
+          "Chăm sóc da mặt tại Osaka Spa kết hợp soi da, làm sạch sâu, tẩy tế bào chết, massage nâng cơ và đắp mặt nạ dưỡng chất phù hợp với từng loại da.",
+          "Liệu trình giúp da thông thoáng, đều màu và săn chắc hơn sau mỗi buổi chăm sóc."
+        ],
+        "image": "/assets/figma/0ddd1e199a85c2e8.png",
+        "thumbs": [
+          "/assets/figma/49865ece99eaa886.png",
+          "/assets/figma/3f2c0c1606cd7fbc.png",
+          "/assets/figma/e5967abe62891550.png",
+          "/assets/figma/ed55ce658b2c0ac5.png"
+        ]
+      },
+      "problems": [
+        {
+          "title": "Da xỉn màu, thiếu sức sống",
+          "text": "Khói bụi và ánh nắng khiến da mất đi vẻ rạng rỡ tự nhiên.",
+          "image": "/assets/figma/49865ece99eaa886.png"
+        },
+        {
+          "title": "Mụn và lỗ chân lông to",
+          "text": "Bã nhờn tích tụ gây mụn, lỗ chân lông ngày càng to.",
+          "image": "/assets/figma/ed55ce658b2c0ac5.png"
+        },
+        {
+          "title": "Da khô, bong tróc",
+          "text": "Thiếu ẩm khiến da căng rát, dễ bong tróc và kích ứng.",
+          "image": "/assets/figma/3f2c0c1606cd7fbc.png"
+        },
+        {
+          "title": "Nếp nhăn, chảy xệ",
+          "text": "Da mất độ đàn hồi, xuất hiện nếp nhăn vùng mắt và cổ.",
+          "image": "/assets/figma/e5967abe62891550.png"
+        }
+      ],
+      "process": [
+        {
+          "title": "01 - Soi da & tư vấn",
+          "text": "Phân tích tình trạng da và chọn liệu trình phù hợp.",
+          "image": "/assets/figma/49865ece99eaa886.png"
+        },
+        {
+          "title": "02 - Làm sạch sâu",
+          "text": "Tẩy trang, rửa mặt và tẩy tế bào chết dịu nhẹ.",
+          "image": "/assets/figma/0ddd1e199a85c2e8.png"
+        },
+        {
+          "title": "03 - Massage nâng cơ",
+          "text": "Massage mặt giúp da săn chắc, tăng tuần hoàn máu.",
+          "image": "/assets/figma/e5967abe62891550.png"
+        },
+        {
+          "title": "04 - Đắp mặt nạ",
+          "text": "Mặt nạ dưỡng chất giúp cấp ẩm và làm dịu da.",
+          "image": "/assets/figma/ed55ce658b2c0ac5.png"
+        }
+      ],
+      "benefits": [
+        {
+          "title": "Làm sạch sâu",
+          "text": "Loại bỏ bụi bẩn và bã nhờn tích tụ.",
+          "icon": "/assets/figma/f3857c551db2e437.svg"
+        },
+        {
+          "title": "Cấp ẩm tức thì",
+          "text": "Da mềm mịn, căng mọng sau liệu trình.",
+          "icon": "/assets/figma/05ed93f9636496d9.svg"
+        },
+        {
+          "title": "Thư giãn tinh thần",
+          "text": "Massage mặt giúp bạn thư thái, ngủ ngon.",
+          "icon": "/assets/figma/9da5ac9fb8849039.svg"
+        },
+        {
+          "title": "Da sáng khỏe",
+          "text": "Cải thiện sắc tố, da đều màu rạng rỡ.",
+          "icon": "/assets/figma/951215bb0a83aa36.svg"
+        }
+      ],
+      "spaces": [
+        {
+          "title": "Không gian massage dưỡng sinh",
+          "text": "Phòng trị liệu ấm áp với gỗ tự nhiên, ánh sáng dịu và hương tinh dầu thảo mộc, mang lại cảm giác bình yên ngay khi bước vào.",
+          "image": "/assets/figma/d45d2eecaf1a91f8.png",
+          "imagePos": "center 88%"
+        },
+        {
+          "title": "Phòng trị liệu riêng tư",
+          "text": "Phòng đôi và phòng riêng được cách âm, thích hợp cho cặp đôi, gia đình hoặc khách hàng cần sự riêng tư tuyệt đối.",
+          "image": "/assets/figma/ccc94b6def4016e7.png"
+        },
+        {
+          "title": "Khu gội đầu dưỡng sinh",
+          "text": "Ghế gội thư giãn chuẩn Nhật, hệ thống nước ấm và thảo dược giúp da đầu được làm sạch, thư thái và nuôi dưỡng.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "Khu ngâm chân thảo dược",
+          "text": "Không gian xanh mát với bồn ngâm chân thảo mộc, hỗ trợ lưu thông khí huyết và giảm mệt mỏi sau ngày dài.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "Sảnh đón tiếp",
+          "text": "Đội ngũ lễ tân tận tình đón tiếp, tư vấn liệu trình và mời bạn thưởng thức trà thảo mộc trước mỗi buổi chăm sóc.",
+          "image": "/assets/figma/6c7503ed915fe254.png"
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Bao lâu nên chăm sóc da mặt một lần?",
+          "a": "Bạn nên chăm sóc da chuyên sâu 1 lần mỗi tuần hoặc 2 tuần/lần tùy tình trạng da."
+        },
+        {
+          "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+          "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để Osaka Spa chuẩn bị phòng và kỹ thuật viên phù hợp. Bạn có thể đặt lịch online ngay trên website, gọi hotline 0912 110 729 hoặc nhắn tin qua Fanpage. Khách vãng lai vẫn được phục vụ nếu còn giường trống."
+        },
+        {
+          "q": "Da nhạy cảm có làm được không?",
+          "a": "Được. Kỹ thuật viên sẽ soi da và dùng dòng sản phẩm dịu nhẹ, không cồn, không hương liệu cho da nhạy cảm."
+        },
+        {
+          "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+          "a": "Tất cả cơ sở của Osaka Spa mở cửa từ 08:30 đến 21:00 hàng ngày, kể cả thứ Bảy, Chủ nhật và ngày lễ. Lượt khách cuối được nhận sao cho liệu trình kết thúc trước 21:00."
+        },
+        {
+          "q": "Sau khi chăm sóc da cần lưu ý gì?",
+          "a": "Hạn chế trang điểm trong 12 giờ, dùng kem chống nắng và uống đủ nước để duy trì hiệu quả."
+        }
+      ]
+    },
+    {
+      "slug": "cham-soc-sac-dep",
+      "name": "Chăm sóc sắc đẹp",
+      "tabLabel": "Chăm sóc sắc đẹp",
+      "shortDesc": "Cung cấp các liệu trình chăm sóc da, trị mụn và giảm béo, giúp nuôi dưỡng làn da và tôn lên vẻ đẹp tự nhiên.",
+      "cardImage": "/assets/figma/e5967abe62891550.png",
+      "altCard": {
+        "image": "/assets/figma/444bd449f7161b52.png",
+        "style": {
+          "width": "189%",
+          "height": "187.2%",
+          "left": "-47.27%",
+          "top": "-89.24%"
+        }
+      },
+      "featured": true,
+      "hero": {
+        "image": "/assets/figma/444bd449f7161b52.png",
+        "imagePos": "center 35%",
+        "eyebrow": "Chăm sóc sắc đẹp",
+        "title": "Tôn vinh vẻ đẹp tự nhiên của bạn",
+        "subtitle": "Tắm trắng toàn thân, giảm béo và trẻ hóa làn da bằng thảo dược thiên nhiên kết hợp công nghệ hiện đại."
+      },
+      "intro": {
+        "title": "Chăm sóc sắc đẹp là?",
+        "lead": "Đẹp từ làn da, tự tin từ bên trong.",
+        "paragraphs": [
+          "Các liệu trình chăm sóc sắc đẹp toàn thân tại Osaka Spa giúp làn da trắng sáng, mịn màng và vóc dáng thon gọn một cách an toàn.",
+          "Sử dụng nguyên liệu thiên nhiên, không bào mòn, phù hợp với làn da người Việt."
+        ],
+        "image": "/assets/figma/444bd449f7161b52.png",
+        "thumbs": [
+          "/assets/figma/e5967abe62891550.png",
+          "/assets/figma/0ddd1e199a85c2e8.png",
+          "/assets/figma/3f2c0c1606cd7fbc.png",
+          "/assets/figma/ed55ce658b2c0ac5.png"
+        ]
+      },
+      "problems": [
+        {
+          "title": "Da toàn thân sạm màu",
+          "text": "Tiếp xúc ánh nắng thường xuyên khiến da không đều màu.",
+          "image": "/assets/figma/444bd449f7161b52.png"
+        },
+        {
+          "title": "Mỡ thừa vùng bụng",
+          "text": "Ít vận động khiến mỡ tích tụ, vóc dáng kém thon gọn.",
+          "image": "/assets/figma/1f510c2b47c14036.png"
+        },
+        {
+          "title": "Da thô ráp",
+          "text": "Tế bào chết tích tụ khiến da sần sùi, kém mịn màng.",
+          "image": "/assets/figma/3f2c0c1606cd7fbc.png"
+        },
+        {
+          "title": "Thiếu tự tin",
+          "text": "Làn da và vóc dáng chưa như ý khiến bạn ngại diện đồ đẹp.",
+          "image": "/assets/figma/b72bf8ce302be385.png"
+        }
+      ],
+      "process": [
+        {
+          "title": "01 - Tư vấn & đo chỉ số",
+          "text": "Đánh giá làn da, vóc dáng và xây dựng liệu trình riêng.",
+          "image": "/assets/figma/646ba8eeec6d1eb3.png"
+        },
+        {
+          "title": "02 - Tẩy tế bào chết",
+          "text": "Làm sạch và loại bỏ tế bào chết toàn thân.",
+          "image": "/assets/figma/444bd449f7161b52.png"
+        },
+        {
+          "title": "03 - Ủ dưỡng thảo dược",
+          "text": "Ủ thảo dược dưỡng trắng, nuôi dưỡng làn da.",
+          "image": "/assets/figma/e5967abe62891550.png"
+        },
+        {
+          "title": "04 - Massage định hình",
+          "text": "Massage săn chắc và định hình vóc dáng.",
+          "image": "/assets/figma/521051334cda7f5c.png"
+        }
+      ],
+      "benefits": [
+        {
+          "title": "Da trắng sáng",
+          "text": "Làn da đều màu, sáng mịn tự nhiên.",
+          "icon": "/assets/figma/f3857c551db2e437.svg"
+        },
+        {
+          "title": "Vóc dáng thon gọn",
+          "text": "Hỗ trợ giảm mỡ thừa, săn chắc cơ thể.",
+          "icon": "/assets/figma/05ed93f9636496d9.svg"
+        },
+        {
+          "title": "Thư giãn sâu",
+          "text": "Kết hợp massage giúp cơ thể thư thái.",
+          "icon": "/assets/figma/9da5ac9fb8849039.svg"
+        },
+        {
+          "title": "Tự tin tỏa sáng",
+          "text": "Tôn lên vẻ đẹp tự nhiên của bạn.",
+          "icon": "/assets/figma/951215bb0a83aa36.svg"
+        }
+      ],
+      "spaces": [
+        {
+          "title": "Không gian massage dưỡng sinh",
+          "text": "Phòng trị liệu ấm áp với gỗ tự nhiên, ánh sáng dịu và hương tinh dầu thảo mộc, mang lại cảm giác bình yên ngay khi bước vào.",
+          "image": "/assets/figma/d45d2eecaf1a91f8.png",
+          "imagePos": "center 88%"
+        },
+        {
+          "title": "Phòng trị liệu riêng tư",
+          "text": "Phòng đôi và phòng riêng được cách âm, thích hợp cho cặp đôi, gia đình hoặc khách hàng cần sự riêng tư tuyệt đối.",
+          "image": "/assets/figma/ccc94b6def4016e7.png"
+        },
+        {
+          "title": "Khu gội đầu dưỡng sinh",
+          "text": "Ghế gội thư giãn chuẩn Nhật, hệ thống nước ấm và thảo dược giúp da đầu được làm sạch, thư thái và nuôi dưỡng.",
+          "image": "/assets/figma/2156b5cbd572eb63.png"
+        },
+        {
+          "title": "Khu ngâm chân thảo dược",
+          "text": "Không gian xanh mát với bồn ngâm chân thảo mộc, hỗ trợ lưu thông khí huyết và giảm mệt mỏi sau ngày dài.",
+          "image": "/assets/figma/b50917635ca414a2.png"
+        },
+        {
+          "title": "Sảnh đón tiếp",
+          "text": "Đội ngũ lễ tân tận tình đón tiếp, tư vấn liệu trình và mời bạn thưởng thức trà thảo mộc trước mỗi buổi chăm sóc.",
+          "image": "/assets/figma/6c7503ed915fe254.png"
+        }
+      ],
+      "faqs": [
+        {
+          "q": "Tắm trắng có an toàn không?",
+          "a": "Osaka Spa sử dụng thảo dược thiên nhiên, không chứa corticoid hay chất tẩy trắng, an toàn cho da."
+        },
+        {
+          "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+          "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để Osaka Spa chuẩn bị phòng và kỹ thuật viên phù hợp. Bạn có thể đặt lịch online ngay trên website, gọi hotline 0912 110 729 hoặc nhắn tin qua Fanpage. Khách vãng lai vẫn được phục vụ nếu còn giường trống."
+        },
+        {
+          "q": "Bao lâu thì thấy hiệu quả?",
+          "a": "Thông thường sau 3–5 buổi bạn sẽ thấy da sáng và mịn hơn rõ rệt; liệu trình giảm béo cần 8–10 buổi."
+        },
+        {
+          "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+          "a": "Tất cả cơ sở của Osaka Spa mở cửa từ 08:30 đến 21:00 hàng ngày, kể cả thứ Bảy, Chủ nhật và ngày lễ. Lượt khách cuối được nhận sao cho liệu trình kết thúc trước 21:00."
+        },
+        {
+          "q": "Có cần kiêng cữ gì không?",
+          "a": "Hạn chế tắm nắng trực tiếp, dùng kem chống nắng và duy trì chế độ ăn uống lành mạnh."
+        }
+      ]
+    }
+  ],
+  "treatments": [
+    {
+      "id": "gd-co-ban",
+      "categoryId": "goi-dau-duong-sinh",
+      "name": "Gội đầu dưỡng sinh cơ bản 45 phút",
+      "duration": 45,
+      "price": 150000,
+      "description": "Gội thảo dược kết hợp massage da đầu nhẹ nhàng, giúp thư giãn và làm sạch da đầu.",
+      "image": "/assets/figma/5e892d1b2dfd9e02.png"
+    },
+    {
+      "id": "gd-thao-duoc",
+      "categoryId": "goi-dau-duong-sinh",
+      "name": "Gội đầu thảo dược Nhật 60 phút",
+      "duration": 60,
+      "price": 200000,
+      "description": "Thảo dược Nhật Bản nuôi dưỡng chân tóc, kết hợp day ấn huyệt vùng đầu, mặt.",
+      "image": "/assets/figma/2156b5cbd572eb63.png",
+      "popular": true
+    },
+    {
+      "id": "gd-co-vai-gay",
+      "categoryId": "goi-dau-duong-sinh",
+      "name": "Gội đầu & massage cổ vai gáy 75 phút",
+      "duration": 75,
+      "price": 280000,
+      "description": "Gội dưỡng sinh kết hợp massage cổ, vai, gáy chuyên sâu, xua tan đau mỏi.",
+      "image": "/assets/figma/7af74c59232a9604.png"
+    },
+    {
+      "id": "gd-da-nong",
+      "categoryId": "goi-dau-duong-sinh",
+      "name": "Gội đầu dưỡng sinh đá nóng 90 phút",
+      "duration": 90,
+      "price": 350000,
+      "description": "Liệu trình cao cấp với đá nóng, xông hơi thảo mộc và ủ tóc phục hồi.",
+      "image": "/assets/figma/04fc9e72d132570b.png"
+    },
+    {
+      "id": "mb-thu-gian",
+      "categoryId": "massage-body",
+      "name": "Massage body thư giãn 60 phút",
+      "duration": 60,
+      "price": 350000,
+      "description": "Massage toàn thân nhẹ nhàng với tinh dầu thiên nhiên, giúp thư giãn cơ bắp.",
+      "image": "/assets/figma/521051334cda7f5c.png",
+      "popular": true
+    },
+    {
+      "id": "mb-tinh-dau",
+      "categoryId": "massage-body",
+      "name": "Massage body tinh dầu 90 phút",
+      "duration": 90,
+      "price": 450000,
+      "description": "Kết hợp tinh dầu sả chanh, oải hương và kỹ thuật miết dọc cơ giúp giảm căng thẳng.",
+      "image": "/assets/figma/934fa2558456016a.png"
+    },
+    {
+      "id": "mb-da-nong",
+      "categoryId": "massage-body",
+      "name": "Massage body đá nóng 90 phút",
+      "duration": 90,
+      "price": 500000,
+      "description": "Đá bazan ấm làm mềm cơ sâu, hỗ trợ lưu thông khí huyết hiệu quả.",
+      "image": "/assets/figma/8b2b8b263f56782d.png"
+    },
+    {
+      "id": "mb-thao-duoc",
+      "categoryId": "massage-body",
+      "name": "Massage body chườm thảo dược 120 phút",
+      "duration": 120,
+      "price": 650000,
+      "description": "Massage toàn thân kết hợp chườm túi thảo dược nóng, phục hồi năng lượng tối đa.",
+      "image": "/assets/figma/3f9f511f6dab35f9.png"
+    },
+    {
+      "id": "tl-co-vai-gay-nu",
+      "categoryId": "massage-tri-lieu",
+      "name": "Massage cổ, vai, gáy 60 phút - Nữ",
+      "duration": 60,
+      "price": 250000,
+      "gender": "nu",
+      "description": "Liệu trình massage nhẹ nhàng giúp thư giãn vùng cổ, vai, gáy, giảm căng cứng và mang lại cảm giác thoải mái.",
+      "image": "/assets/figma/3ec53f93585a4540.png",
+      "popular": true
+    },
+    {
+      "id": "tl-co-vai-gay-nam",
+      "categoryId": "massage-tri-lieu",
+      "name": "Massage cổ, vai, gáy 60 phút - Nam",
+      "duration": 60,
+      "price": 300000,
+      "gender": "nam",
+      "description": "Kết hợp xoa bóp và day ấn chuyên sâu giúp giảm căng cơ, xua tan mệt mỏi sau những giờ làm việc căng thẳng.",
+      "image": "/assets/figma/118e5176ad07728a.png",
+      "imagePos": "center 77%"
+    },
+    {
+      "id": "tl-chan-nu",
+      "categoryId": "massage-tri-lieu",
+      "name": "Massage chân 60 phút - Nữ",
+      "duration": 60,
+      "price": 250000,
+      "gender": "nu",
+      "description": "Massage kết hợp bấm huyệt giúp giảm cảm giác nặng mỏi, thư giãn đôi chân và phục hồi năng lượng.",
+      "image": "/assets/figma/b6776fcb410ebdce.png"
+    },
+    {
+      "id": "tl-chan-nam",
+      "categoryId": "massage-tri-lieu",
+      "name": "Massage chân 60 phút - Nam",
+      "duration": 60,
+      "price": 300000,
+      "gender": "nam",
+      "description": "Tập trung xoa bóp lòng bàn chân và bắp chân, giúp thư giãn cơ bắp, giảm mỏi và mang lại cảm giác dễ chịu.",
+      "image": "/assets/figma/e64e8b76cf8037d4.png",
+      "imagePos": "center 58%"
+    },
+    {
+      "id": "dm-co-ban",
+      "categoryId": "cham-soc-da-mat",
+      "name": "Chăm sóc da mặt cơ bản 60 phút",
+      "duration": 60,
+      "price": 300000,
+      "description": "Làm sạch sâu, tẩy tế bào chết, massage mặt và đắp mặt nạ dưỡng ẩm.",
+      "image": "/assets/figma/0ddd1e199a85c2e8.png",
+      "imagePos": "center 40%",
+      "popular": true
+    },
+    {
+      "id": "dm-cap-am",
+      "categoryId": "cham-soc-da-mat",
+      "name": "Cấp ẩm chuyên sâu 75 phút",
+      "duration": 75,
+      "price": 400000,
+      "description": "Điện di tinh chất HA và collagen giúp da căng mọng, mịn màng.",
+      "image": "/assets/figma/49865ece99eaa886.png",
+      "imagePos": "center 30%"
+    },
+    {
+      "id": "dm-tri-mun",
+      "categoryId": "cham-soc-da-mat",
+      "name": "Điều trị mụn chuẩn y khoa 90 phút",
+      "duration": 90,
+      "price": 450000,
+      "description": "Lấy nhân mụn vô khuẩn, kháng viêm và phục hồi da sau mụn.",
+      "image": "/assets/figma/ed55ce658b2c0ac5.png"
+    },
+    {
+      "id": "dm-mat-co",
+      "categoryId": "cham-soc-da-mat",
+      "name": "Chăm sóc da vùng mắt và cổ 45 phút",
+      "duration": 45,
+      "price": 250000,
+      "description": "Giảm quầng thâm, bọng mắt và nếp nhăn vùng cổ.",
+      "image": "/assets/figma/3f2c0c1606cd7fbc.png"
+    },
+    {
+      "id": "sd-tam-trang",
+      "categoryId": "cham-soc-sac-dep",
+      "name": "Tắm trắng toàn thân 90 phút",
+      "duration": 90,
+      "price": 600000,
+      "description": "Tẩy tế bào chết, ủ trắng thảo dược và massage dưỡng thể toàn thân.",
+      "image": "/assets/figma/444bd449f7161b52.png",
+      "imagePos": "center 35%",
+      "popular": true
+    },
+    {
+      "id": "sd-giam-beo",
+      "categoryId": "cham-soc-sac-dep",
+      "name": "Giảm béo bụng công nghệ cao 60 phút",
+      "duration": 60,
+      "price": 500000,
+      "description": "Công nghệ RF kết hợp massage định hình giúp vòng eo thon gọn.",
+      "image": "/assets/figma/e5967abe62891550.png"
+    },
+    {
+      "id": "sd-tay-da-chet",
+      "categoryId": "cham-soc-sac-dep",
+      "name": "Tẩy tế bào chết toàn thân 45 phút",
+      "duration": 45,
+      "price": 300000,
+      "description": "Muối khoáng và thảo mộc giúp da mịn màng, sáng mượt.",
+      "image": "/assets/figma/3f2c0c1606cd7fbc.png"
+    },
+    {
+      "id": "sd-u-thao-duoc",
+      "categoryId": "cham-soc-sac-dep",
+      "name": "Ủ trắng thảo dược 60 phút",
+      "duration": 60,
+      "price": 400000,
+      "description": "Ủ thảo dược thiên nhiên giúp dưỡng trắng, cấp ẩm cho da toàn thân.",
+      "image": "/assets/figma/b72bf8ce302be385.png"
+    }
+  ],
+  "promotions": [
+    {
+      "id": "thu-gian-buoi-toi",
+      "title": "Thư giãn buổi tối: nạp lại năng lượng sau ngày dài",
+      "excerpt": "Kết thúc một ngày tất bật với công việc, chăm sóc gia đình hay ngược xuôi kinh doanh...",
+      "image": "/assets/figma/af2b91ab3b048c1a.png",
+      "discountPercent": 50,
+      "validUntil": "2027-03-31",
+      "appliesTo": [],
+      "details": [
+        "Giảm đến 50% cho tất cả liệu trình đặt lịch trong khung giờ 18:00 – 21:00.",
+        "Tặng ngay trà đạo & quà tặng chăm sóc sức khỏe cho khách hàng mới.",
+        "Áp dụng tại cả 3 cơ sở Nghĩa Tân, Lĩnh Nam và Phú Đô."
+      ]
+    },
+    {
+      "id": "massage-da-nong",
+      "title": "Massage đá nóng – xua tan mỏi mệt mùa đông",
+      "excerpt": "Liệu trình đá nóng bazan giữ ấm cơ thể, làm mềm cơ sâu và giúp bạn ngủ ngon hơn...",
+      "image": "/assets/figma/04fc9e72d132570b.png",
+      "discountPercent": 30,
+      "validUntil": "2027-02-28",
+      "appliesTo": [
+        "massage-body",
+        "massage-tri-lieu"
+      ],
+      "details": [
+        "Giảm 30% gói Massage body đá nóng 90 phút.",
+        "Miễn phí ngâm chân thảo dược 15 phút trước liệu trình.",
+        "Mỗi khách hàng áp dụng tối đa 2 lần trong thời gian chương trình."
+      ]
+    },
+    {
+      "id": "combo-cap-doi",
+      "title": "Combo cặp đôi – chia sẻ khoảnh khắc thư thái",
+      "excerpt": "Đặt lịch cho 2 người để cùng nhau tận hưởng không gian phòng đôi riêng tư...",
+      "image": "/assets/figma/8b2b8b263f56782d.png",
+      "discountPercent": 20,
+      "validUntil": "2027-01-31",
+      "appliesTo": [],
+      "details": [
+        "Giảm 20% khi đặt lịch từ 2 người trở lên cùng khung giờ.",
+        "Ưu tiên sắp xếp phòng đôi riêng tư.",
+        "Tặng set trà thảo mộc mang về."
+      ]
+    },
+    {
+      "id": "goi-dau-sinh-vien",
+      "title": "Gội đầu dưỡng sinh – ưu đãi học sinh, sinh viên",
+      "excerpt": "Chỉ từ 99.000đ cho liệu trình gội đầu dưỡng sinh 45 phút khi xuất trình thẻ HSSV...",
+      "image": "/assets/figma/5e892d1b2dfd9e02.png",
+      "discountPercent": 35,
+      "validUntil": "2027-06-30",
+      "appliesTo": [
+        "goi-dau-duong-sinh"
+      ],
+      "details": [
+        "Giá ưu đãi 99.000đ cho gói Gội đầu dưỡng sinh cơ bản 45 phút.",
+        "Áp dụng từ thứ Hai đến thứ Sáu, trước 17:00.",
+        "Vui lòng xuất trình thẻ học sinh, sinh viên còn hiệu lực."
+      ]
+    },
+    {
+      "id": "cham-soc-da-thang",
+      "title": "Chăm sóc da mặt – mua 5 tặng 1",
+      "excerpt": "Liệu trình chăm sóc da định kỳ giúp làn da luôn sáng khỏe, căng mịn suốt mùa hanh khô...",
+      "image": "/assets/figma/49865ece99eaa886.png",
+      "discountPercent": 17,
+      "validUntil": "2027-04-30",
+      "appliesTo": [
+        "cham-soc-da-mat"
+      ],
+      "details": [
+        "Mua liệu trình 5 buổi chăm sóc da mặt bất kỳ, tặng thêm 1 buổi cùng loại.",
+        "Thẻ liệu trình có giá trị sử dụng trong 6 tháng."
+      ]
+    },
+    {
+      "id": "tri-an-khach-hang",
+      "title": "Tri ân khách hàng thân thiết cuối năm",
+      "excerpt": "Cảm ơn bạn đã đồng hành cùng Osaka Spa, chúng tôi gửi tặng ưu đãi đặc biệt dịp cuối năm...",
+      "image": "/assets/figma/3f9f511f6dab35f9.png",
+      "discountPercent": 25,
+      "validUntil": "2026-11-30",
+      "appliesTo": [],
+      "details": [
+        "Giảm 25% cho khách hàng đã sử dụng dịch vụ từ 5 lần trở lên."
+      ]
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "t1",
+      "name": "Gia Hân",
+      "location": "TP Hà Nội",
+      "rating": 5,
+      "text": "Dịch vụ rất tốt, nhân viên tư vấn kỹ và chăm sóc tận tình. Sau liệu trình, da mình sáng hơn, mềm mịn và đều màu rõ rệt. Mình chắc chắn sẽ tiếp tục quay lại.",
+      "avatar": "/assets/figma/517d678e410aa95f.png",
+      "photo": "/assets/figma/b72bf8ce302be385.png"
+    },
+    {
+      "id": "t2",
+      "name": "Cô An - chú Bình",
+      "location": "Cầu giấy, TP Hà Nội",
+      "rating": 5,
+      "text": "Hai cô chú đi massage chân mỗi tuần, các bạn kỹ thuật viên nhẹ nhàng, chu đáo. Không gian yên tĩnh, sạch sẽ, về nhà ngủ ngon hẳn. Rất đáng để quay lại.",
+      "avatar": "/assets/figma/3f1c6d5d993debd3.png",
+      "photo": "/assets/figma/ccc94b6def4016e7.png"
+    },
+    {
+      "id": "t3",
+      "name": "Giang Hân",
+      "location": "TP Hà Nội",
+      "rating": 5,
+      "text": "Mình làm liệu trình chăm sóc da mặt với thảo dược, da dịu và mướt hơn hẳn chỉ sau vài buổi. Nhân viên tư vấn đúng tình trạng da, không chèo kéo.",
+      "avatar": "/assets/figma/0e68962ccaa526ee.png",
+      "photo": "/assets/figma/ed55ce658b2c0ac5.png",
+      "photoPos": "center 26%"
+    },
+    {
+      "id": "t4",
+      "name": "Minh Anh",
+      "location": "Đống Đa, TP Hà Nội",
+      "rating": 5,
+      "text": "Gội đầu dưỡng sinh ở đây là số một! Massage cổ vai gáy rất đã, làm việc văn phòng cả tuần chỉ mong đến cuối tuần để ghé Osaka Spa.",
+      "avatar": "/assets/figma/517d678e410aa95f.png"
+    },
+    {
+      "id": "t5",
+      "name": "Anh Tuấn",
+      "location": "Hoàng Mai, TP Hà Nội",
+      "rating": 4,
+      "text": "Massage trị liệu giúp mình đỡ hẳn đau vai gáy. Đặt lịch online tiện, đến nơi không phải chờ. Giá hợp lý so với chất lượng.",
+      "avatar": "/assets/figma/3f1c6d5d993debd3.png"
+    }
+  ],
+  "articles": [
+    {
+      "slug": "phuong-phap-massage-chan-hieu-qua",
+      "title": "Phương pháp massage chân hiệu quả giúp thư giãn",
+      "excerpt": "Đôi chân phải nâng đỡ cơ thể suốt cả ngày nên rất dễ rơi vào trạng thái nặng, căng và mỏi sau khi đứng lâu, di chuyển nhiều hoặc ngồi làm việc...",
+      "image": "/assets/figma/b6776fcb410ebdce.png",
+      "category": "Massage & trị liệu",
+      "date": "2026-12-10",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Đôi chân phải nâng đỡ cơ thể suốt cả ngày nên rất dễ rơi vào trạng thái nặng, căng và mỏi sau khi đứng lâu, di chuyển nhiều hoặc ngồi làm việc liên tục. Massage chân đúng cách là cách đơn giản nhất để “trả ơn” đôi chân."
+        },
+        {
+          "type": "h2",
+          "text": "1. Ngâm chân nước ấm thảo dược"
+        },
+        {
+          "type": "p",
+          "text": "Ngâm chân 10–15 phút trong nước ấm 40–42°C pha gừng, sả hoặc muối khoáng giúp giãn mạch, làm mềm cơ và chuẩn bị tốt cho bước massage."
+        },
+        {
+          "type": "h2",
+          "text": "2. Xoa bóp lòng bàn chân"
+        },
+        {
+          "type": "p",
+          "text": "Dùng ngón cái miết dọc từ gót lên các đầu ngón chân, sau đó day tròn tại huyệt Dũng Tuyền (1/3 trước lòng bàn chân) khoảng 1–2 phút để giảm mệt mỏi."
+        },
+        {
+          "type": "h2",
+          "text": "3. Massage bắp chân"
+        },
+        {
+          "type": "p",
+          "text": "Bóp nhẹ bắp chân theo hướng từ dưới lên trên giúp hỗ trợ tuần hoàn máu trở về tim, giảm cảm giác nặng chân và chuột rút."
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Massage 10–15 phút mỗi tối trước khi ngủ.",
+            "Uống một cốc nước ấm sau khi massage.",
+            "Không massage khi chân có vết thương hở hoặc giãn tĩnh mạch nặng."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Nếu bạn muốn trải nghiệm massage chân chuyên sâu kết hợp bấm huyệt, hãy đặt lịch liệu trình Massage chân 60 phút tại Osaka Spa."
+        }
+      ]
+    },
+    {
+      "slug": "spa-cham-soc-da-mat-tu-nhien",
+      "title": "Spa chăm sóc da mặt tự nhiên - Đánh thức làn da tại Osaka Spa",
+      "excerpt": "Làn da thường xuyên tiếp xúc với khói bụi, ánh nắng và áp lực hàng ngày rất cần...",
+      "image": "/assets/figma/49865ece99eaa886.png",
+      "imagePos": "center 70%",
+      "category": "Chăm sóc da",
+      "date": "2026-12-05",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Làn da thường xuyên tiếp xúc với khói bụi, ánh nắng và áp lực hàng ngày rất cần được chăm sóc chuyên sâu định kỳ để duy trì vẻ rạng rỡ tự nhiên."
+        },
+        {
+          "type": "h2",
+          "text": "Vì sao nên chọn chăm sóc da tự nhiên?"
+        },
+        {
+          "type": "p",
+          "text": "Các thành phần thiên nhiên như trà xanh, gạo Nhật, tảo biển lành tính, ít gây kích ứng và phù hợp với cả làn da nhạy cảm."
+        },
+        {
+          "type": "h2",
+          "text": "Quy trình tại Osaka Spa"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Soi da và tư vấn liệu trình phù hợp.",
+            "Làm sạch sâu, tẩy tế bào chết dịu nhẹ.",
+            "Massage nâng cơ mặt theo phương pháp Nhật.",
+            "Đắp mặt nạ dưỡng chất và cấp ẩm."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Chỉ sau 3–4 buổi, bạn sẽ cảm nhận làn da mềm mịn, đều màu và căng tràn sức sống hơn."
+        }
+      ]
+    },
+    {
+      "slug": "cham-soc-da-vung-mat-va-co",
+      "title": "Chăm sóc da vùng mắt và cổ: Những bước thường bị bỏ quên mỗi ngày",
+      "excerpt": "Khi chăm sóc da hằng ngày, phần lớn chúng ta thường tập trung vào hai bên má và vùng chữ...",
+      "image": "/assets/figma/3f2c0c1606cd7fbc.png",
+      "category": "Chăm sóc da",
+      "date": "2026-11-28",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Khi chăm sóc da hằng ngày, phần lớn chúng ta thường tập trung vào hai bên má và vùng chữ T mà quên mất vùng mắt và cổ – nơi da mỏng nhất và lão hóa sớm nhất."
+        },
+        {
+          "type": "h2",
+          "text": "Vùng mắt cần gì?"
+        },
+        {
+          "type": "p",
+          "text": "Da vùng mắt mỏng gấp 3–4 lần da mặt, dễ xuất hiện quầng thâm, bọng mắt và nếp nhăn. Hãy dùng kem mắt chuyên biệt và vỗ nhẹ bằng ngón áp út."
+        },
+        {
+          "type": "h2",
+          "text": "Đừng quên vùng cổ"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Thoa kem dưỡng và chống nắng xuống cả vùng cổ.",
+            "Massage từ dưới lên trên để chống chảy xệ.",
+            "Hạn chế cúi đầu xem điện thoại quá lâu."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "can-chuan-bi-gi-truoc-va-sau-khi-di-spa",
+      "title": "Cần chuẩn bị gì trước và sau khi đi spa để liệu trình đạt hiệu quả trọn vẹn",
+      "excerpt": "Dù là lần đầu ghé spa hay đã quen thuộc với các buổi trị liệu định kỳ, một vài bước chuẩn bị đơn...",
+      "image": "/assets/figma/db43d0e07d2df85e.png",
+      "category": "Sống khỏe",
+      "date": "2026-11-20",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Dù là lần đầu ghé spa hay đã quen thuộc với các buổi trị liệu định kỳ, một vài bước chuẩn bị đơn giản sẽ giúp liệu trình đạt hiệu quả trọn vẹn hơn."
+        },
+        {
+          "type": "h2",
+          "text": "Trước khi đến spa"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Đặt lịch trước để được chọn khung giờ phù hợp.",
+            "Không ăn quá no trong vòng 1 giờ trước khi massage.",
+            "Đến sớm 10 phút để thư giãn và được tư vấn."
+          ]
+        },
+        {
+          "type": "h2",
+          "text": "Sau khi trải nghiệm"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Uống nhiều nước ấm để hỗ trợ đào thải độc tố.",
+            "Tránh tắm ngay trong 1–2 giờ sau massage tinh dầu.",
+            "Nghỉ ngơi, hạn chế vận động mạnh trong ngày."
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "goi-dau-duong-sinh-giup-ngu-ngon",
+      "title": "Gội đầu dưỡng sinh – bí quyết ngủ ngon của người Nhật",
+      "excerpt": "Không chỉ làm sạch tóc, gội đầu dưỡng sinh còn giúp lưu thông khí huyết, giảm căng thẳng và cải thiện giấc ngủ...",
+      "image": "/assets/figma/5e892d1b2dfd9e02.png",
+      "category": "Gội đầu dưỡng sinh",
+      "date": "2026-11-12",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Không chỉ làm sạch tóc, gội đầu dưỡng sinh còn giúp lưu thông khí huyết, giảm căng thẳng và cải thiện giấc ngủ – điều mà người Nhật đã áp dụng từ hàng trăm năm nay."
+        },
+        {
+          "type": "h2",
+          "text": "Cơ chế thư giãn"
+        },
+        {
+          "type": "p",
+          "text": "Vùng đầu tập trung nhiều huyệt đạo quan trọng như Bách Hội, Phong Trì, Thái Dương. Day ấn đúng cách giúp não bộ thư giãn và dễ đi vào giấc ngủ."
+        },
+        {
+          "type": "p",
+          "text": "Hãy dành cho mình ít nhất một buổi gội đầu dưỡng sinh mỗi tuần để tái tạo năng lượng."
+        }
+      ]
+    },
+    {
+      "slug": "massage-co-vai-gay-cho-dan-van-phong",
+      "title": "Massage cổ vai gáy – “cứu tinh” cho dân văn phòng",
+      "excerpt": "Ngồi máy tính 8 tiếng mỗi ngày khiến vùng cổ vai gáy căng cứng, đau mỏi. Massage trị liệu là giải pháp...",
+      "image": "/assets/figma/118e5176ad07728a.png",
+      "category": "Massage & trị liệu",
+      "date": "2026-11-02",
+      "author": "Osaka Spa",
+      "body": [
+        {
+          "type": "p",
+          "text": "Ngồi máy tính 8 tiếng mỗi ngày khiến vùng cổ vai gáy căng cứng, đau mỏi, thậm chí gây đau đầu và tê tay. Massage trị liệu là giải pháp an toàn và hiệu quả."
+        },
+        {
+          "type": "h2",
+          "text": "Dấu hiệu bạn cần massage cổ vai gáy"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Cứng cổ, khó xoay đầu vào buổi sáng.",
+            "Đau mỏi vai khi ngồi lâu.",
+            "Đau đầu âm ỉ vùng gáy."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Liệu trình Massage cổ, vai, gáy 60 phút tại Osaka Spa kết hợp xoa bóp, day ấn huyệt giúp giải phóng điểm căng cơ và phục hồi vận động."
+        }
+      ]
+    }
+  ],
+  "homeFaqs": [
+    {
+      "q": "Osaka Spa hiện có những cơ sở nào tại Hà Nội?",
+      "a": "Osaka Spa hiện có 3 cơ sở: Nghĩa Tân (108/24 Phố Nghĩa Tân, Nghĩa Đô), Lĩnh Nam (125/250 đường Lĩnh Nam, Vĩnh Hưng) và Phú Đô (Số 6B, ngõ 34, phố Phú Đô, Từ Liêm). Tất cả đều dùng chung hotline 0912 110 729."
+    },
+    {
+      "q": "Tôi có cần đặt lịch trước khi đến spa không?",
+      "a": "Bạn nên đặt lịch trước ít nhất 1 giờ để được giữ chỗ và chọn khung giờ mong muốn. Bạn có thể đặt lịch online ngay trên website hoặc gọi hotline 0912 110 729."
+    },
+    {
+      "q": "Chính sách dời hoặc hủy lịch của Osaka Spa như thế nào?",
+      "a": "Bạn có thể dời hoặc hủy lịch miễn phí trước giờ hẹn ít nhất 2 tiếng tại trang \"Tra cứu lịch hẹn\" hoặc qua hotline. Sau thời gian này, lịch hẹn chỉ có thể thay đổi qua hotline."
+    },
+    {
+      "q": "Giờ mở cửa của Osaka Spa là mấy giờ?",
+      "a": "Osaka Spa mở cửa từ 08:30 đến 21:00 tất cả các ngày trong tuần, kể cả ngày lễ."
+    },
+    {
+      "q": "Tôi nên mặc trang phục gì khi đến làm liệu trình?",
+      "a": "Bạn có thể mặc trang phục thoải mái bất kỳ. Osaka Spa chuẩn bị sẵn áo choàng, khăn và đồ dùng cá nhân sạch sẽ, dùng một lần cho mỗi khách hàng."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "osaka-spa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "lint:types": "tsc -b --noEmit",
+    "api": "dotnet run --project backend/OsakaSpa.Api --urls http://localhost:5000",
+    "test:api": "dotnet test backend/OsakaSpa.slnx"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-serif-display": "^5.3.1",
+    "@fontsource/great-vibes": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

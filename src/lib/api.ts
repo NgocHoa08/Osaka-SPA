@@ -1,0 +1,585 @@
+import type { Article, ArticleCategory, Block } from '../data/articles';
+import type { Promotion, Testimonial } from '../data/content';
+import type { ServiceLanding, Treatment } from '../data/services';
+import type { Branch } from '../data/site';
+import type { Booking, BookingErrors, BookingInput, BookingStatus, Consultation, Slot } from './booking';
+
+const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const TOKEN_KEY = 'osaka.admin.token';
+const USER_KEY = 'osaka.admin.user';
+
+export interface CatalogData {
+  branches: Branch[];
+  services: ServiceLanding[];
+  treatments: Treatment[];
+  promotions: Promotion[];
+  testimonials: Testimonial[];
+  articles: Article[];
+  homeFaqs: { q: string; a: string }[];
+}
+
+export interface SlotsResponse {
+  slots: Slot[];
+  nextAvailableDate: string | null;
+}
+
+export interface SearchResponse {
+  services: ServiceLanding[];
+  treatments: Treatment[];
+  articles: Article[];
+}
+
+export type AdminRole = 'SuperAdmin' | 'BranchAdmin';
+
+export interface AdminUser {
+  username: string;
+  displayName: string;
+  role: AdminRole;
+  branchId: string | null;
+  branchName: string | null;
+}
+
+export interface LoginResponse extends AdminUser {
+  token: string;
+  expiresAt: string;
+}
+
+export interface AdminAccount {
+  id: number;
+  username: string;
+  displayName: string;
+  role: AdminRole;
+  branchId: string | null;
+  branchName: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface BranchEmailItem {
+  branchId: string;
+  branchName: string;
+  notificationEmail: string | null;
+}
+
+export interface EmailSettings {
+  enabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  useSsl: boolean;
+  username: string;
+  hasPassword: boolean;
+  fromEmail: string;
+  fromName: string;
+  adminNotificationEmail: string;
+  siteUrl: string;
+  sendCustomerOnCreate: boolean;
+  sendCustomerOnConfirm: boolean;
+  sendCustomerOnCancel: boolean;
+  sendAdminOnNewOrder: boolean;
+  updatedAt: string;
+  branchEmails: BranchEmailItem[];
+}
+
+export interface UpdateEmailSettingsPayload {
+  enabled: boolean;
+  smtpHost: string;
+  smtpPort: number;
+  useSsl: boolean;
+  username: string;
+  password?: string;
+  clearPassword: boolean;
+  fromEmail: string;
+  fromName: string;
+  adminNotificationEmail: string;
+  siteUrl: string;
+  sendCustomerOnCreate: boolean;
+  sendCustomerOnConfirm: boolean;
+  sendCustomerOnCancel: boolean;
+  sendAdminOnNewOrder: boolean;
+  branchEmails: Record<string, string | null>;
+}
+
+export interface EmailLogItem {
+  id: number;
+  bookingId: string | null;
+  branchId: string | null;
+  kind: 'admin_new_order' | 'customer_received' | 'customer_confirmed' | 'customer_cancelled' | 'test' | string;
+  toEmail: string;
+  subject: string;
+  status: 'sent' | 'failed' | 'skipped' | string;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface EmailActionResult {
+  ok: boolean;
+  message: string;
+  log?: EmailLogItem | null;
+}
+
+export interface SaveArticlePayload {
+  slug?: string;
+  title: string;
+  excerpt?: string;
+  image?: string;
+  imagePos?: string;
+  category: ArticleCategory;
+  date?: string;
+  author?: string;
+  body: Block[];
+}
+
+export interface AdminSummary {
+  total: number;
+  today: number;
+  pending: number;
+  confirmed: number;
+  revenue: number;
+  unhandledConsultations: number;
+}
+
+export interface OrderStreamEvent {
+  type: 'booking.created' | 'booking.updated' | 'booking.cancelled' | 'consultation.created';
+  branchId: string | null;
+  booking: Booking | null;
+  consultation: (Consultation & { branchId?: string | null }) | null;
+  timestamp: string;
+}
+
+export type ConsultationItem = Consultation & { branchId?: string | null };
+
+export class ApiError extends Error {
+  status: number;
+  data: unknown;
+  constructor(status: number, message: string, data?: unknown) {
+    super(message);
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export function getAdminToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function getSavedAdminUser(): AdminUser | null {
+  try {
+    const raw = sessionStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as AdminUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAdminSession(res: LoginResponse): void {
+  try {
+    sessionStorage.setItem(TOKEN_KEY, res.token);
+    sessionStorage.setItem(
+      USER_KEY,
+      JSON.stringify({
+        username: res.username,
+        displayName: res.displayName,
+        role: res.role,
+        branchId: res.branchId,
+        branchName: res.branchName,
+      }),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+export function clearAdminSession(): void {
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+async function request<T>(
+  path: string,
+  opts: RequestInit & { auth?: boolean } = {},
+): Promise<T> {
+  const headers = new Headers(opts.headers);
+  if (opts.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (opts.auth) {
+    const token = getAdminToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+  const text = await res.text();
+  let json: unknown = null;
+  if (text) {
+    try {
+      json = JSON.parse(text);
+    } catch {
+      json = text;
+    }
+  }
+
+  if (!res.ok) {
+    const msg =
+      typeof json === 'object' && json !== null && 'message' in json
+        ? String((json as { message: unknown }).message)
+        : `HTTP ${res.status}`;
+    throw new ApiError(res.status, msg, json);
+  }
+  return json as T;
+}
+
+const qs = (params: Record<string, string | number | undefined>) => {
+  const sp = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') sp.set(k, String(v));
+  });
+  const s = sp.toString();
+  return s ? `?${s}` : '';
+};
+
+export const api = {
+  health: () => request<{ status: string; database: string; time: string }>('/api/health'),
+
+  getCatalog: (signal?: AbortSignal) => request<CatalogData>('/api/catalog', { signal }),
+
+  search: (q: string, signal?: AbortSignal) =>
+    request<SearchResponse>(`/api/search${qs({ q })}`, { signal }),
+
+  getSlots: (
+    params: { branchId: string; date: string; serviceId?: string; people: number },
+    signal?: AbortSignal,
+  ) => request<SlotsResponse>(`/api/slots${qs(params)}`, { signal }),
+
+  createBooking: async (
+    input: BookingInput,
+  ): Promise<{ booking?: Booking; errors: BookingErrors }> => {
+    const body = {
+      name: input.name,
+      phone: input.phone,
+      email: input.email.trim() || null,
+      people: Number(input.people) || 0,
+      branchId: input.branchId,
+      serviceId: input.serviceId,
+      date: input.date,
+      time: input.time,
+      note: input.note.trim() || null,
+    };
+    try {
+      const res = await request<{ booking?: Booking; errors: BookingErrors }>('/api/bookings', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+      return { booking: res.booking ?? undefined, errors: res.errors ?? {} };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400 && typeof err.data === 'object' && err.data && 'errors' in err.data) {
+        const payload = err.data as { booking?: Booking; errors: BookingErrors };
+        return { booking: payload.booking ?? undefined, errors: payload.errors ?? {} };
+      }
+      throw err;
+    }
+  },
+
+  lookupBookings: (q: string, signal?: AbortSignal) =>
+    request<Booking[]>(`/api/bookings/lookup${qs({ q })}`, { signal }),
+
+  cancelBooking: async (id: string): Promise<{ ok: boolean; message: string }> => {
+    try {
+      return await request<{ ok: boolean; message: string }>(`/api/bookings/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST',
+      });
+    } catch (err) {
+      if (err instanceof ApiError && typeof err.data === 'object' && err.data && 'message' in err.data) {
+        return { ok: false, message: String((err.data as { message: unknown }).message) };
+      }
+      throw err;
+    }
+  },
+
+  createConsultation: async (input: {
+    name: string;
+    phone: string;
+    topic: string;
+    message: string;
+    branchId?: string;
+  }): Promise<{ item?: ConsultationItem; errors: Record<string, string> }> => {
+    try {
+      const res = await request<{ item?: ConsultationItem; errors: Record<string, string> }>('/api/consultations', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: input.name,
+          phone: input.phone,
+          topic: input.topic,
+          message: input.message,
+          branchId: input.branchId || null,
+        }),
+      });
+      return { item: res.item ?? undefined, errors: res.errors ?? {} };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 400 && typeof err.data === 'object' && err.data && 'errors' in err.data) {
+        const payload = err.data as { item?: ConsultationItem; errors: Record<string, string> };
+        return { item: payload.item ?? undefined, errors: payload.errors ?? {} };
+      }
+      throw err;
+    }
+  },
+
+  // Admin auth
+  login: async (username: string, password: string): Promise<LoginResponse> => {
+    const res = await request<LoginResponse>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    saveAdminSession(res);
+    return res;
+  },
+
+  me: () => request<AdminUser>('/api/auth/me', { auth: true }),
+
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ ok: boolean; message: string }>('/api/auth/change-password', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+
+  // Admin orders & consultations (automatically scoped to branch for BranchAdmin)
+  adminSummary: (signal?: AbortSignal) => request<AdminSummary>('/api/admin/summary', { auth: true, signal }),
+
+  adminBookings: (
+    filters: { status?: string; branch?: string; date?: string; q?: string },
+    signal?: AbortSignal,
+  ) => request<Booking[]>(`/api/admin/bookings${qs(filters)}`, { auth: true, signal }),
+
+  adminUpdateBookingStatus: (id: string, status: BookingStatus) =>
+    request<Booking>(`/api/admin/bookings/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify({ status }),
+    }),
+
+  adminExportBookingsCsv: async (filters: { status?: string; branch?: string; date?: string; q?: string }) => {
+    const token = getAdminToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${API_BASE}/api/admin/bookings/export${qs(filters)}`, { headers });
+    if (!res.ok) throw new ApiError(res.status, `HTTP ${res.status}`);
+    return res.blob();
+  },
+
+  adminConsultations: (signal?: AbortSignal) =>
+    request<ConsultationItem[]>('/api/admin/consultations', { auth: true, signal }),
+
+  adminUpdateConsultationHandled: (id: string, handled: boolean) =>
+    request<ConsultationItem>(`/api/admin/consultations/${encodeURIComponent(id)}/handled`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify({ handled }),
+    }),
+
+  // Real-time SSE stream of incoming customer orders with JWT header auth + auto-reconnect
+  subscribeOrderStream: (handlers: {
+    onEvent: (evt: OrderStreamEvent) => void;
+    onStatus?: (status: 'live' | 'reconnecting') => void;
+    onUnauthorized?: () => void;
+  }) => {
+    let disposed = false;
+    let ac = new AbortController();
+
+    const connect = async () => {
+      while (!disposed) {
+        const token = getAdminToken();
+        if (!token) return;
+        ac = new AbortController();
+        try {
+          const res = await fetch(`${API_BASE}/api/admin/stream`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
+            signal: ac.signal,
+          });
+          if (res.status === 401) {
+            handlers.onUnauthorized?.();
+            return;
+          }
+          if (!res.ok || !res.body) {
+            handlers.onStatus?.('reconnecting');
+            await new Promise((r) => window.setTimeout(r, 3000));
+            continue;
+          }
+
+          handlers.onStatus?.('live');
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = '';
+
+          while (!disposed) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const blocks = buf.split('\n\n');
+            buf = blocks.pop() ?? '';
+            for (const block of blocks) {
+              if (!block.trim() || block.startsWith(':')) continue;
+              let eventName = 'message';
+              let dataStr = '';
+              for (const line of block.split('\n')) {
+                if (line.startsWith('event:')) eventName = line.slice(6).trim();
+                else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+              }
+              if (eventName === 'order' && dataStr) {
+                try {
+                  handlers.onEvent(JSON.parse(dataStr) as OrderStreamEvent);
+                } catch {
+                  /* ignore malformed frame */
+                }
+              }
+            }
+          }
+        } catch {
+          /* disconnected or aborted */
+        }
+
+        if (!disposed) {
+          handlers.onStatus?.('reconnecting');
+          await new Promise((r) => window.setTimeout(r, 2500));
+        }
+      }
+    };
+
+    void connect();
+    return () => {
+      disposed = true;
+      ac.abort();
+    };
+  },
+
+  // SuperAdmin: Accounts & Branch Configuration
+  adminAccounts: (signal?: AbortSignal) =>
+    request<AdminAccount[]>('/api/admin/accounts', { auth: true, signal }),
+
+  adminCreateAccount: (payload: {
+    username: string;
+    password: string;
+    displayName: string;
+    role: AdminRole;
+    branchId: string | null;
+  }) =>
+    request<AdminAccount>('/api/admin/accounts', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateAccount: (
+    id: number,
+    payload: {
+      displayName?: string;
+      role?: AdminRole;
+      branchId?: string | null;
+      isActive?: boolean;
+      newPassword?: string;
+    },
+  ) =>
+    request<AdminAccount>(`/api/admin/accounts/${id}`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteAccount: (id: number) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/accounts/${id}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  adminUpdateBranch: (
+    id: string,
+    payload: {
+      name: string;
+      shortName: string;
+      address: string;
+      phone: string;
+      hours: string;
+      capacity: number;
+      notificationEmail?: string | null;
+    },
+  ) =>
+    request<Branch>(`/api/admin/branches/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin: Email Configuration, Test & Confirmation Resend
+  adminEmailSettings: (signal?: AbortSignal) =>
+    request<EmailSettings>('/api/admin/email-settings', { auth: true, signal }),
+
+  adminUpdateEmailSettings: (payload: UpdateEmailSettingsPayload) =>
+    request<EmailSettings>('/api/admin/email-settings', {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminTestEmail: async (toEmail: string): Promise<EmailActionResult> => {
+    try {
+      return await request<EmailActionResult>('/api/admin/email-settings/test', {
+        method: 'POST',
+        auth: true,
+        body: JSON.stringify({ toEmail }),
+      });
+    } catch (err) {
+      if (err instanceof ApiError && typeof err.data === 'object' && err.data && 'message' in err.data) {
+        return err.data as EmailActionResult;
+      }
+      throw err;
+    }
+  },
+
+  adminEmailLogs: (bookingId?: string, signal?: AbortSignal) =>
+    request<EmailLogItem[]>(`/api/admin/email-logs${qs({ bookingId })}`, { auth: true, signal }),
+
+  adminSendBookingConfirmationEmail: async (id: string): Promise<EmailActionResult> => {
+    try {
+      return await request<EmailActionResult>(`/api/admin/bookings/${encodeURIComponent(id)}/send-confirmation-email`, {
+        method: 'POST',
+        auth: true,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && typeof err.data === 'object' && err.data && 'message' in err.data) {
+        return err.data as EmailActionResult;
+      }
+      throw err;
+    }
+  },
+
+  // Admin: Cẩm nang Articles CMS
+  adminArticles: (signal?: AbortSignal) =>
+    request<Article[]>('/api/admin/articles', { auth: true, signal }),
+
+  adminCreateArticle: (payload: SaveArticlePayload) =>
+    request<Article>('/api/admin/articles', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateArticle: (slug: string, payload: SaveArticlePayload) =>
+    request<Article>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteArticle: (slug: string) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+};

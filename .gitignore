@@ -1,0 +1,15 @@
+node_modules
+dist
+*.log
+*.tsbuildinfo
+.DS_Store
+.env
+.env.local
+.env.*.local
+.vercel
+.vs/
+*.user
+backend/**/bin/
+backend/**/obj/
+backend/OsakaSpa.Api/appsettings.Local.json
+backend/OsakaSpa.Api/appsettings.Production.json

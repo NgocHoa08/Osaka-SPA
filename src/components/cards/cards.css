@@ -1,0 +1,571 @@
+/* =================== Service card (Component 90) =================== */
+.svc-card,
+.pkg-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 288 / 385;
+  border-radius: 10px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--c-white);
+}
+
+.svc-card__clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.svc-card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease);
+}
+
+.svc-card:hover .svc-card__img,
+.pkg-card:hover .svc-card__img {
+  transform: scale(1.06);
+}
+
+.svc-card__shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 30.87%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(134, 4, 3, 0) 10.617%, #860403 72.593%);
+}
+
+.svc-card__frame {
+  position: absolute;
+  inset: 2.44% 3.32% 2.24% 3.06%;
+  border: 1px solid var(--c-gold-deep);
+  border-radius: 7px;
+  transition: inset 0.3s var(--ease);
+  pointer-events: none;
+}
+
+.svc-card:hover .svc-card__frame {
+  inset: 3.2% 4.2% 3% 4%;
+}
+
+.svc-card__body {
+  position: absolute;
+  left: 9.19%;
+  right: 9.19%;
+  bottom: 5.65%;
+  display: flex;
+  flex-direction: column;
+}
+
+.svc-card__title {
+  font-size: 24px;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.svc-card__desc {
+  font-weight: 300;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: justify;
+}
+
+.svc-card__more {
+  margin-top: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--c-cream);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  align-self: flex-start;
+}
+
+.svc-card:hover .svc-card__more {
+  color: var(--c-gold);
+}
+
+/* Package card */
+.pkg-card__frame {
+  inset: 2.44% 3.56% 2.24% 2.81%;
+}
+
+.pkg-card__body {
+  position: absolute;
+  left: 8.92%;
+  right: 8.92%;
+  bottom: 7.17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.pkg-card__name {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  text-transform: uppercase;
+  min-height: 40px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.pkg-card__price {
+  font-size: 40px;
+  line-height: 1.15;
+  font-weight: 500;
+  text-transform: none;
+  margin: 2px 0 6px;
+}
+
+.pkg-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.pkg-card__actions img {
+  width: 1px;
+  height: 11.5px;
+}
+
+.pkg-card__actions button:hover {
+  color: var(--c-gold);
+  text-decoration: underline;
+}
+
+/* =================== Treatment row (Component 107) =================== */
+.treat-item {
+  display: grid;
+  grid-template-columns: 30.09% 1fr;
+  gap: 13px;
+  align-items: start;
+  width: 100%;
+  text-align: left;
+  border-radius: 62px 12px 12px 62px;
+  transition: background-color 0.25s;
+}
+
+.treat-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.treat-item__img {
+  display: block;
+  aspect-ratio: 176.7 / 100.7;
+  border-radius: 62px;
+  overflow: hidden;
+}
+
+.treat-item__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+
+.treat-item:hover .treat-item__img img {
+  transform: scale(1.08);
+}
+
+.treat-item__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+}
+
+.treat-item__name {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.treat-item:hover .treat-item__name {
+  color: var(--c-cream);
+}
+
+.treat-item__price {
+  margin-top: 3.5px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--c-gold);
+}
+
+.treat-item__desc {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* =================== Testimonial (Component 114) =================== */
+.review {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 16.3px 15px 22px 17px;
+  border: 1px solid var(--c-gold-deep);
+  border-radius: 8px;
+  height: 100%;
+  background: transparent;
+}
+
+.review--compact {
+  background: var(--c-primary);
+  padding-top: 24px;
+}
+
+.review__photo {
+  aspect-ratio: 358 / 227;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0 0 9px -3px;
+}
+
+.review__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+
+.review:hover .review__photo img {
+  transform: scale(1.05);
+}
+
+.review__head {
+  display: grid;
+  grid-template-columns: 55px 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.review__avatar {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.review__head .stars {
+  align-self: start;
+  margin-top: 13px;
+}
+
+.review__name {
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 20px;
+}
+
+.review__loc {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.review__text {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* =================== Branch card (Component 117) =================== */
+.branch-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.branch-card__img {
+  aspect-ratio: 387.5 / 269.85;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.branch-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+
+.branch-card:hover .branch-card__img img {
+  transform: scale(1.05);
+}
+
+.branch-card__name {
+  margin-top: 18px;
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.branch-card__addr {
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 24px;
+  min-height: 48px;
+}
+
+.branch-card__meta {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.branch-card__meta strong {
+  font-weight: 700;
+}
+
+.branch-card__meta a:hover {
+  color: var(--c-gold);
+}
+
+.branch-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-top: 17px;
+}
+
+.branch-card__map {
+  line-height: 24px;
+}
+
+.branch-card__map:hover {
+  color: var(--c-gold);
+}
+
+/* =================== Promotion card (Group 13) =================== */
+.promo-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+}
+
+.promo-card__img {
+  position: relative;
+  display: block;
+  aspect-ratio: 379 / 222;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.promo-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+
+.promo-card:hover .promo-card__img img {
+  transform: scale(1.06);
+}
+
+.promo-card__badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--c-gold);
+  color: var(--c-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.promo-card__title {
+  margin-top: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 20px;
+  text-transform: capitalize;
+}
+
+.promo-card:hover .promo-card__title {
+  color: var(--c-cream);
+}
+
+.promo-card__excerpt {
+  margin-top: 6px;
+  font-weight: 300;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+/* =================== Article cards =================== */
+.article-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(232, 185, 89, 0.25);
+  transition:
+    transform 0.3s var(--ease),
+    border-color 0.3s;
+  height: 100%;
+}
+
+.article-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(232, 185, 89, 0.7);
+}
+
+.article-card__img {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.article-card__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s var(--ease);
+}
+
+.article-card:hover .article-card__img img {
+  transform: scale(1.05);
+}
+
+.article-card__cat {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: var(--c-gold);
+  color: var(--c-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.article-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 20px;
+  flex: 1;
+}
+
+.article-card__body time {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.article-card__body h3 {
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.article-card__body h3 a:hover {
+  color: var(--c-cream);
+}
+
+.article-card__body p {
+  font-size: 14px;
+  line-height: 20px;
+  opacity: 0.9;
+  flex: 1;
+}
+
+.article-card__more,
+.article-row__more {
+  color: var(--c-gold);
+  font-size: 16px;
+  line-height: 20px;
+  align-self: flex-start;
+}
+
+.article-card__more:hover,
+.article-row__more:hover {
+  text-decoration: underline;
+}
+
+.article-row {
+  display: grid;
+  grid-template-columns: 37.67% 1fr;
+  gap: 13px;
+  min-height: 128px;
+}
+
+.article-row__img {
+  display: block;
+  border-radius: 7px;
+  overflow: hidden;
+  height: 128px;
+}
+
+.article-row__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+
+.article-row:hover .article-row__img img {
+  transform: scale(1.06);
+}
+
+.article-row__body {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8.8px;
+}
+
+.article-row__body h3 {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 24px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.article-row__body h3 a:hover {
+  color: var(--c-cream);
+}
+
+.article-row__body p {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.article-row__more {
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .article-row {
+    grid-template-columns: 120px 1fr;
+  }
+  .article-row__img {
+    height: 100px;
+  }
+  .treat-item {
+    grid-template-columns: 110px 1fr;
+  }
+  .treat-item__name {
+    font-size: 16px;
+  }
+}

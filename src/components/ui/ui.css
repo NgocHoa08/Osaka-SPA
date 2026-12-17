@@ -1,0 +1,403 @@
+/* ---------- Logo (crops the padded brand PNG exactly like Figma) ---------- */
+.logo {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.logo img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.logo--full {
+  width: 78.09px;
+  height: 61.646px;
+}
+
+.logo--full img {
+  width: 144.21%;
+  height: 129.2%;
+  left: -22.72%;
+  top: -15.48%;
+}
+
+.logo--mark {
+  width: 44.504px;
+  height: 39.217px;
+}
+
+.logo--mark img {
+  width: 224.19%;
+  height: 179.94%;
+  left: -63.05%;
+  top: -21.56%;
+}
+
+/* ---------- Ornament ---------- */
+.ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ornament__line {
+  width: 132.764px;
+  height: 1px;
+}
+
+.ornament__line--left {
+  transform: scaleX(-1);
+}
+
+.ornament--lg {
+  gap: 10px;
+}
+
+.ornament--lg .ornament__line {
+  width: 158.27px;
+}
+
+.ornament--lg .ornament__mark {
+  width: 53.054px;
+  height: 46.751px;
+}
+
+/* ---------- Stars ---------- */
+.stars {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.stars img {
+  width: 15px;
+  height: 15px;
+  padding: 0 0.37px 1.43px;
+}
+
+.stars__off {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.5;
+}
+
+/* ---------- Arrows / dots ---------- */
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 44px;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.arrow img {
+  width: 10px;
+  height: 17px;
+}
+
+.arrow--md img {
+  width: 15px;
+  height: 25.5px;
+}
+
+.arrow--lg img {
+  width: 19.31px;
+  height: 27.96px;
+}
+
+.arrow--prev img {
+  transform: scaleX(-1);
+}
+
+.arrow:hover:not(:disabled) {
+  transform: scale(1.15);
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.dots__dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-primary);
+  transition:
+    background-color 0.25s,
+    transform 0.25s;
+}
+
+.dots__dot.is-active {
+  background: var(--c-gold-deep);
+}
+
+.dots__dot:hover {
+  transform: scale(1.2);
+}
+
+.dots--light {
+  gap: 11px;
+}
+
+.dots--light .dots__dot {
+  width: 10px;
+  height: 10px;
+  background: var(--c-white);
+}
+
+.dots--light .dots__dot.is-active {
+  background: var(--c-gold);
+}
+
+/* ---------- Accordion ---------- */
+.accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.accordion__item {
+  position: relative;
+}
+
+.accordion__btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0 14px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 20px;
+  color: var(--c-white);
+}
+
+.accordion__btn:hover span:first-child {
+  color: var(--c-cream);
+}
+
+.accordion__icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.accordion__icon::before,
+.accordion__icon::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 2.4px;
+  margin-top: -1.2px;
+  background: currentColor;
+  border-radius: 1px;
+  transition: transform 0.3s var(--ease);
+}
+
+.accordion__icon::after {
+  transform: rotate(90deg);
+}
+
+.accordion__item.is-open .accordion__icon::after {
+  transform: rotate(0deg);
+}
+
+.accordion__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s var(--ease);
+}
+
+.accordion__item.is-open .accordion__panel {
+  grid-template-rows: 1fr;
+}
+
+.accordion__inner {
+  overflow: hidden;
+}
+
+.accordion__inner p {
+  padding: 0 0 16px;
+  font-weight: 300;
+  font-size: 15px;
+  line-height: 24px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.accordion__line {
+  width: 100%;
+  height: 0.5px;
+}
+
+/* ---------- Modal ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 0, 2, 0.72);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.2s ease;
+}
+
+.modal__dialog {
+  position: relative;
+  width: 100%;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border-radius: 12px;
+  background: radial-gradient(120% 90% at 50% 0%, #7d0a12 0%, var(--c-primary) 45%, #4b1011 100%);
+  border: 1px solid rgba(232, 185, 89, 0.45);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  animation: pop-in 0.25s var(--ease);
+}
+
+.modal__dialog--sm {
+  max-width: 440px;
+}
+
+.modal__dialog--md {
+  max-width: 680px;
+}
+
+.modal__dialog--lg {
+  max-width: 920px;
+}
+
+.modal__dialog--full {
+  max-width: min(1200px, 100%);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.modal__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 28px;
+  line-height: 1;
+  color: var(--c-cream);
+  transition: background-color 0.2s;
+}
+
+.modal__close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+/* ---------- Lightbox ---------- */
+.lightbox .modal__close {
+  top: -44px;
+  right: 0;
+}
+
+.lightbox__figure {
+  margin: 0;
+  text-align: center;
+}
+
+.lightbox__figure img {
+  max-height: calc(100dvh - 140px);
+  margin-inline: auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.lightbox__figure figcaption {
+  margin-top: 12px;
+  color: var(--c-cream);
+  font-size: 15px;
+}
+
+.lightbox__figure figcaption span {
+  opacity: 0.7;
+}
+
+.lightbox__prev,
+.lightbox__next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox__prev {
+  left: -8px;
+}
+
+.lightbox__next {
+  right: -8px;
+}
+
+.lightbox__prev:hover,
+.lightbox__next:hover {
+  transform: translateY(-50%) scale(1.15);
+}
+
+/* ---------- Breadcrumbs ---------- */
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.breadcrumbs li + li::before {
+  content: '/';
+  margin-right: 6px;
+  opacity: 0.6;
+}
+
+.breadcrumbs a:hover {
+  color: var(--c-gold);
+}
+
+mark {
+  background: rgba(232, 185, 89, 0.35);
+  color: inherit;
+  border-radius: 2px;
+}

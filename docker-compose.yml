@@ -1,0 +1,32 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: osakaspa-mssql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-OsakaSpa_StrongPwd!2026}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: osakaspa-api
+    restart: unless-stopped
+    depends_on:
+      - mssql
+    environment:
+      PORT: "8080"
+      ConnectionStrings__DefaultConnection: "Server=mssql,1433;Database=OsakaSpa;User Id=sa;Password=${MSSQL_SA_PASSWORD:-OsakaSpa_StrongPwd!2026};TrustServerCertificate=True;MultipleActiveResultSets=True"
+      Jwt__Key: "${JWT_KEY:-Change_This_To_A_Long_Random_Secret_Key_In_Production_2026!}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:5173,https://*.vercel.app}"
+    ports:
+      - "5000:8080"
+
+volumes:
+  mssql_data:

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OsakaSpa.Api/OsakaSpa.Api.csproj" />
+  <Project Path="OsakaSpa.Tests/OsakaSpa.Tests.csproj" />
+</Solution>
