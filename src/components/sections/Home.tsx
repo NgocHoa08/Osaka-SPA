@@ -102,9 +102,16 @@ export function Philosophy() {
   );
 }
 
+const SERVICE_SLIDER_BP = { 0: 1, 640: 2, 1024: 4 };
+
 /* ================= Featured services ================= */
 export function FeaturedServices() {
   const { featuredServices } = useCatalog();
+  const list = featuredServices();
+  const perView = useResponsiveCount(SERVICE_SLIDER_BP);
+  const showNav = list.length > perView;
+  const car = useCarousel({ count: list.length, perView, loop: true, autoplay: showNav ? 4500 : 0 });
+  if (!list.length) return null;
   return (
     <section className="section feat" id="dich-vu">
       <div className="bg-layer">
@@ -120,13 +127,32 @@ export function FeaturedServices() {
             Xem tất cả dịch vụ
           </Button>
         </div>
-        <div className="cards-4">
-          {featuredServices().map((s, i) => (
-            <Reveal key={s.slug} delay={i * 90}>
-              <ServiceCard service={s} />
-            </Reveal>
-          ))}
+        <div className="carousel feat__carousel" {...car.swipe} tabIndex={0} aria-roledescription="carousel" aria-label="Danh mục dịch vụ nổi bật">
+          {showNav && <Arrow dir="prev" size="md" className="carousel__prev" onClick={car.prev} />}
+          <div className="carousel__viewport feat__viewport">
+            <ul
+              className="carousel__track"
+              style={
+                {
+                  '--per': perView,
+                  '--gap': '15px',
+                  justifyContent: list.length < perView ? 'center' : undefined,
+                  transform: showNav ? `translateX(calc(${-car.index} * (100% + var(--gap)) / var(--per)))` : undefined,
+                } as React.CSSProperties
+              }
+            >
+              {list.map((s) => (
+                <li key={s.slug} className="carousel__slide">
+                  <ServiceCard service={s} />
+                </li>
+              ))}
+            </ul>
+          </div>
+          {showNav && <Arrow dir="next" size="md" className="carousel__next" onClick={car.next} />}
         </div>
+        {showNav && (
+          <Dots variant="light" className="feat__dots" count={car.maxIndex + 1} active={car.index} onSelect={car.goTo} />
+        )}
       </div>
     </section>
   );

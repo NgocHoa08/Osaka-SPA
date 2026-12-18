@@ -208,10 +208,15 @@ const packageImages: Record<string, { image: string; pos?: string }> = {
   'tl-chan-nam': { image: img.treatFootMale, pos: 'center 100%' },
 };
 
+const LANDING_SLIDER_BP = { 0: 1, 640: 2, 1024: 4 };
+
 export function LandingPackages({ service }: { service: ServiceLanding }) {
   const { treatmentsOf } = useCatalog();
   const { openConsult } = useUI();
   const list = treatmentsOf(service.slug);
+  const perView = useResponsiveCount(LANDING_SLIDER_BP);
+  const showNav = list.length > perView;
+  const car = useCarousel({ count: list.length, perView, loop: true, autoplay: showNav ? 5000 : 0 });
   return (
     <section className="section lpkg" id="bang-gia-dich-vu">
       <div className="container">
@@ -231,17 +236,38 @@ export function LandingPackages({ service }: { service: ServiceLanding }) {
             </Button>
           </div>
         ) : (
-          <div className="cards-4 lpkg__grid">
-            {list.map((t, i) => (
-              <Reveal key={t.id} delay={i * 90}>
-                <PackageCard
-                  treatment={t}
-                  image={t.image || packageImages[t.id]?.image}
-                  imagePos={t.imagePos ?? packageImages[t.id]?.pos}
-                />
-              </Reveal>
-            ))}
-          </div>
+          <>
+            <div className="carousel feat__carousel" {...car.swipe} tabIndex={0} aria-roledescription="carousel" aria-label="Các gói dịch vụ">
+              {showNav && <Arrow dir="prev" size="md" className="carousel__prev" onClick={car.prev} />}
+              <div className="carousel__viewport feat__viewport">
+                <ul
+                  className="carousel__track"
+                  style={
+                    {
+                      '--per': perView,
+                      '--gap': '14px',
+                      justifyContent: list.length < perView ? 'center' : undefined,
+                      transform: showNav ? `translateX(calc(${-car.index} * (100% + var(--gap)) / var(--per)))` : undefined,
+                    } as React.CSSProperties
+                  }
+                >
+                  {list.map((t) => (
+                    <li key={t.id} className="carousel__slide">
+                      <PackageCard
+                        treatment={t}
+                        image={t.image || packageImages[t.id]?.image}
+                        imagePos={t.imagePos ?? packageImages[t.id]?.pos}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {showNav && <Arrow dir="next" size="md" className="carousel__next" onClick={car.next} />}
+            </div>
+            {showNav && (
+              <Dots variant="light" className="feat__dots" count={car.maxIndex + 1} active={car.index} onSelect={car.goTo} />
+            )}
+          </>
         )}
       </div>
     </section>
@@ -338,19 +364,43 @@ export function LandingBooking({ service }: { service: ServiceLanding }) {
 /* ================= Other services ================= */
 export function LandingOthers({ service }: { service: ServiceLanding }) {
   const { otherServices } = useCatalog();
+  const list = otherServices(service.slug, 12);
+  const perView = useResponsiveCount(LANDING_SLIDER_BP);
+  const showNav = list.length > perView;
+  const car = useCarousel({ count: list.length, perView, loop: true, autoplay: showNav ? 5000 : 0 });
+  if (!list.length) return null;
   return (
     <section className="section lothers">
       <div className="container">
         <SectionTitle center className="lothers__title">
           khám phá dịch vụ khác
         </SectionTitle>
-        <div className="cards-4">
-          {otherServices(service.slug).map((s, i) => (
-            <Reveal key={s.slug} delay={i * 90}>
-              <ServiceCard service={s} alt />
-            </Reveal>
-          ))}
+        <div className="carousel feat__carousel" {...car.swipe} tabIndex={0} aria-roledescription="carousel" aria-label="Khám phá dịch vụ khác">
+          {showNav && <Arrow dir="prev" size="md" className="carousel__prev" onClick={car.prev} />}
+          <div className="carousel__viewport feat__viewport">
+            <ul
+              className="carousel__track"
+              style={
+                {
+                  '--per': perView,
+                  '--gap': '15px',
+                  justifyContent: list.length < perView ? 'center' : undefined,
+                  transform: showNav ? `translateX(calc(${-car.index} * (100% + var(--gap)) / var(--per)))` : undefined,
+                } as React.CSSProperties
+              }
+            >
+              {list.map((s) => (
+                <li key={s.slug} className="carousel__slide">
+                  <ServiceCard service={s} alt />
+                </li>
+              ))}
+            </ul>
+          </div>
+          {showNav && <Arrow dir="next" size="md" className="carousel__next" onClick={car.next} />}
         </div>
+        {showNav && (
+          <Dots variant="light" className="feat__dots" count={car.maxIndex + 1} active={car.index} onSelect={car.goTo} />
+        )}
       </div>
     </section>
   );
