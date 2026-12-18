@@ -961,8 +961,12 @@
 
 .blog__featured p {
   margin-top: 6px;
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 15.5px;
+  line-height: 23px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .blog__featured .article-row__more {

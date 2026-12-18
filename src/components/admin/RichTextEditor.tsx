@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import {
   countArticleHeadings,
   escapeHtmlText,
+  extractArticleToc,
   parseVideoEmbedUrl,
   sanitizeArticleHtml,
   stripHtmlToText,
@@ -554,6 +555,11 @@ export function RichTextEditor({
     const headings = countArticleHeadings({ contentHtml: value });
     return { words, ...headings };
   }, [value]);
+
+  const previewData = useMemo(() => {
+    if (!previewOpen) return { html: '', items: [] };
+    return extractArticleToc(sanitizeArticleHtml(value));
+  }, [previewOpen, value]);
 
   const keepFocus = (e: ReactMouseEvent) => e.preventDefault();
 
@@ -1503,10 +1509,30 @@ export function RichTextEditor({
                 <h1 className="display gold-text article__title" style={{ fontSize: 34, marginBottom: 14 }}>
                   {previewTitle || 'Tiêu đề bài viết'}
                 </h1>
+                {previewData.items.length > 0 && (
+                  <nav className="article-toc" aria-label="Xem trước mục lục bài viết" style={{ marginBottom: 18 }}>
+                    <div className="article-toc__head">
+                      <div className="article-toc__title">
+                        <span>Mục lục bài viết</span>
+                        <span className="article-toc__count">{previewData.items.length} mục</span>
+                      </div>
+                    </div>
+                    <ol className="article-toc__list">
+                      {previewData.items.map((item) => (
+                        <li key={item.id} className={`article-toc__item article-toc__item--d${item.depth}`}>
+                          <span className="article-toc__link">
+                            {!item.hasManualPrefix && <span className="article-toc__num">{item.number}.</span>}
+                            <span>{item.text}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </nav>
+                )}
                 <div
                   className="article__body article__body--rich"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizeArticleHtml(value) || '<p style="opacity:0.7">Chưa có nội dung bài viết.</p>',
+                    __html: previewData.html || '<p style="opacity:0.7">Chưa có nội dung bài viết.</p>',
                   }}
                 />
               </div>

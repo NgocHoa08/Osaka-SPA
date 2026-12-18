@@ -402,3 +402,129 @@ export function countArticleHeadings(article: { contentHtml?: string | null; bod
   }
   return { h1, h2, h3 };
 }
+
+export interface TocItem {
+  id: string;
+  text: string;
+  level: 1 | 2 | 3 | 4;
+  depth: number;
+  number: string;
+  hasManualPrefix: boolean;
+}
+
+function headingAnchorSlug(text: string, fallbackIndex: number): string {
+  const base = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  return base ? `muc-${base}` : `muc-${fallbackIndex}`;
+}
+
+function finalizeTocItems(raw: { id: string; text: string; level: 1 | 2 | 3 | 4 }[]): TocItem[] {
+  if (!raw.length) return [];
+  const minLevel = Math.min(...raw.map((r) => r.level));
+  const counters = [0, 0, 0, 0];
+
+  return raw.map((item) => {
+    const depth = Math.max(0, Math.min(3, item.level - minLevel));
+    counters[depth] += 1;
+    for (let d = depth + 1; d < counters.length; d++) counters[d] = 0;
+    // Ensure parent counters are at least 1 if article jumped directly from H1 to H3
+    for (let d = 0; d < depth; d++) {
+      if (counters[d] === 0) counters[d] = 1;
+    }
+    const number = counters.slice(0, depth + 1).join('.');
+    const hasManualPrefix = /^\d+[\.\):]\s+/.test(item.text);
+    return {
+      ...item,
+      depth,
+      number,
+      hasManualPrefix,
+    };
+  });
+}
+
+/**
+ * Extracts H1–H4 headings from already-sanitized HTML, injects unique `id` attributes
+ * onto every heading, and returns the enriched HTML + Table of Contents items.
+ */
+export function extractArticleToc(sanitizedHtml: string): { html: string; items: TocItem[] } {
+  if (!sanitizedHtml.trim()) return { html: '', items: [] };
+
+  const usedIds = new Map<string, number>();
+  const nextUniqueId = (text: string, idx: number) => {
+    const base = headingAnchorSlug(text, idx);
+    const seen = usedIds.get(base) ?? 0;
+    usedIds.set(base, seen + 1);
+    return seen === 0 ? base : `${base}-${seen + 1}`;
+  };
+
+  if (typeof DOMParser !== 'undefined') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(`<div>${sanitizedHtml}</div>`, 'text/html');
+    const root = doc.body.firstElementChild;
+    if (!root) return { html: sanitizedHtml, items: [] };
+
+    const raw: { id: string; text: string; level: 1 | 2 | 3 | 4 }[] = [];
+    const headings = root.querySelectorAll('h1, h2, h3, h4');
+    headings.forEach((el, idx) => {
+      const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      const level = Number(el.tagName.slice(1)) as 1 | 2 | 3 | 4;
+      const id = nextUniqueId(text, idx + 1);
+      el.setAttribute('id', id);
+      raw.push({ id, text, level });
+    });
+
+    return {
+      html: root.innerHTML,
+      items: finalizeTocItems(raw),
+    };
+  }
+
+  // Fallback for Node environments without DOMParser
+  const raw: { id: string; text: string; level: 1 | 2 | 3 | 4 }[] = [];
+  let idx = 0;
+  const html = sanitizedHtml.replace(/<(h[1-4])(\b[^>]*)>([\s\S]*?)<\/\1>/gi, (match, tag: string, attrs: string, inner: string) => {
+    const text = stripHtmlToText(inner);
+    if (!text) return match;
+    idx += 1;
+    const level = Number(tag.slice(1)) as 1 | 2 | 3 | 4;
+    const id = nextUniqueId(text, idx);
+    raw.push({ id, text, level });
+    const cleanedAttrs = attrs.replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    return `<${tag}${cleanedAttrs} id="${id}">${inner}</${tag}>`;
+  });
+
+  return { html, items: finalizeTocItems(raw) };
+}
+
+/** Builds Table of Contents items + block-index->anchor-id map for legacy structured Block[] articles. */
+export function buildBlocksToc(blocks: Block[]): { items: TocItem[]; idByIndex: Record<number, string> } {
+  const usedIds = new Map<string, number>();
+  const raw: { id: string; text: string; level: 1 | 2 | 3 | 4 }[] = [];
+  const idByIndex: Record<number, string> = {};
+
+  blocks.forEach((b, i) => {
+    if (b.type !== 'h1' && b.type !== 'h2' && b.type !== 'h3') return;
+    const text = b.text.trim();
+    if (!text) return;
+    const base = headingAnchorSlug(text, i + 1);
+    const seen = usedIds.get(base) ?? 0;
+    usedIds.set(base, seen + 1);
+    const id = seen === 0 ? base : `${base}-${seen + 1}`;
+    const level = (b.type === 'h1' ? 1 : b.type === 'h2' ? 2 : 3) as 1 | 2 | 3;
+    raw.push({ id, text, level });
+    idByIndex[i] = id;
+  });
+
+  return {
+    items: finalizeTocItems(raw),
+    idByIndex,
+  };
+}

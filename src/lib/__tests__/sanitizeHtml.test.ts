@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   blocksToHtml,
+  buildBlocksToc,
   countArticleHeadings,
+  extractArticleToc,
   parseVideoEmbedUrl,
   sanitizeArticleHtml,
   stripHtmlToText,
@@ -63,5 +65,31 @@ describe('sanitizeHtml utilities', () => {
     const html = '<h1>A</h1><h2>B</h2><h2>C</h2><p>Xin&nbsp;chào <b>Osaka</b></p>';
     expect(stripHtmlToText(html)).toBe('A B C Xin chào Osaka');
     expect(countArticleHeadings({ contentHtml: html })).toEqual({ h1: 1, h2: 2, h3: 0 });
+  });
+
+  it('extracts Table of Contents with unique Vietnamese anchor IDs from rich HTML', () => {
+    const html = '<h2>Lợi ích dưỡng sinh</h2><p>A</p><h3>Giảm đau vai gáy</h3><h2>Lợi ích dưỡng sinh</h2>';
+    const { html: enriched, items } = extractArticleToc(html);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({ id: 'muc-loi-ich-duong-sinh', depth: 0, number: '1', hasManualPrefix: false });
+    expect(items[1]).toMatchObject({ id: 'muc-giam-dau-vai-gay', depth: 1, number: '1.1' });
+    expect(items[2]).toMatchObject({ id: 'muc-loi-ich-duong-sinh-2', depth: 0, number: '2' });
+    expect(enriched).toContain('id="muc-loi-ich-duong-sinh"');
+    expect(enriched).toContain('id="muc-giam-dau-vai-gay"');
+    expect(enriched).toContain('id="muc-loi-ich-duong-sinh-2"');
+  });
+
+  it('builds Table of Contents from legacy structured Block[] and detects manual numbering', () => {
+    const { items, idByIndex } = buildBlocksToc([
+      { type: 'p', text: 'Mở đầu' },
+      { type: 'h2', text: '1. Ngâm chân nước ấm' },
+      { type: 'h3', text: 'Nhiệt độ lý tưởng' },
+      { type: 'h2', text: '2. Xoa bóp bàn chân' },
+    ]);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({ depth: 0, hasManualPrefix: true });
+    expect(items[1]).toMatchObject({ depth: 1, number: '1.1', hasManualPrefix: false });
+    expect(idByIndex[1]).toBe(items[0].id);
+    expect(idByIndex[3]).toBe(items[2].id);
   });
 });

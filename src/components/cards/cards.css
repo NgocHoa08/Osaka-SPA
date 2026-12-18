@@ -480,7 +480,15 @@
   font-size: 14px;
   line-height: 20px;
   opacity: 0.9;
-  flex: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.article-card__more {
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .article-card__more,

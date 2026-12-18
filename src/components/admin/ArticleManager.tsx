@@ -352,14 +352,18 @@ export function ArticleManager({
             <div className="art-form-control">
               <textarea
                 id="art-excerpt"
-                className="art-form-textarea"
-                rows={4}
-                placeholder="Đoạn mô tả ngắn hiển thị ngoài danh sách Cẩm nang (bỏ trống sẽ tự động trích từ nội dung)..."
+                className="art-form-textarea art-form-textarea--excerpt"
+                rows={3}
+                maxLength={240}
+                placeholder="Mô tả ngắn gọn 2–3 dòng hiển thị ngoài danh sách Cẩm nang (bỏ trống sẽ tự động trích từ nội dung)..."
                 value={editor.excerpt}
                 onChange={(e) =>
                   setEditor((prev) => (prev ? { ...prev, excerpt: e.target.value } : prev))
                 }
               />
+              <small className="art-form-counter">
+                {editor.excerpt.length}/240 ký tự · Hiển thị tối đa 2–3 dòng ngoài danh sách bài viết
+              </small>
             </div>
           </div>
 

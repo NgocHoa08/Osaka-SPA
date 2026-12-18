@@ -1394,6 +1394,11 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.art-form-textarea--excerpt {
+  min-height: 76px;
+  max-height: 98px;
+}
+
 .art-form-img-note {
   margin: 6px 0 0;
   font-size: 12px;

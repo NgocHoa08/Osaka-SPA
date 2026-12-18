@@ -333,6 +333,120 @@
   line-height: 1.25;
 }
 
+/* ---------- Article Table of Contents (Mục lục bài viết) ---------- */
+.article-toc {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid rgba(232, 185, 89, 0.42);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.article-toc__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.article-toc__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-gold);
+}
+
+.article-toc__count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(232, 185, 89, 0.16);
+  color: var(--c-cream);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.article-toc__toggle {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 185, 89, 0.45);
+  color: var(--c-cream);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+
+.article-toc__toggle:hover {
+  background: rgba(232, 185, 89, 0.18);
+  color: var(--c-gold);
+}
+
+.article-toc__list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid rgba(232, 185, 89, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.article-toc__item--d0 {
+  padding-left: 0;
+}
+
+.article-toc__item--d1 {
+  padding-left: 18px;
+}
+
+.article-toc__item--d2 {
+  padding-left: 34px;
+}
+
+.article-toc__item--d3 {
+  padding-left: 48px;
+}
+
+.article-toc__link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: rgba(254, 236, 204, 0.92);
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.article-toc__item--d1 .article-toc__link,
+.article-toc__item--d2 .article-toc__link,
+.article-toc__item--d3 .article-toc__link {
+  font-size: 14px;
+  color: rgba(254, 236, 204, 0.8);
+}
+
+.article-toc__link:hover,
+.article-toc__link.is-active {
+  background: rgba(232, 185, 89, 0.14);
+  color: var(--c-gold);
+}
+
+.article-toc__num {
+  color: var(--c-gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.article__body h1,
+.article__body h2,
+.article__body h3,
+.article__body h4 {
+  scroll-margin-top: calc(var(--header-h) + 22px);
+}
+
 .article__body {
   margin-top: 18px;
   font-size: 17px;
