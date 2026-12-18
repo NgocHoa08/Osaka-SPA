@@ -3,8 +3,62 @@
 @import '@fontsource/montserrat/500.css';
 @import '@fontsource/montserrat/600.css';
 @import '@fontsource/montserrat/700.css';
-@import '@fontsource-variable/noto-serif-display/wdth.css';
-@import '@fontsource/great-vibes/400.css';
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-CondensedLight.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-Condensed.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-CondensedMedium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-CondensedBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-CondensedBold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Beautique Display Condensed';
+  src: url('/assets/fonts/BeautiqueDisplay-CondensedBlack.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'UTM Sloop 1';
+  src: url('/assets/fonts/UTMSloop1.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   --c-primary: #6e0008;
@@ -18,9 +72,9 @@
   --c-line: #e2e2e2;
 
   --font-sans: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Noto Serif Display Variable', 'Times New Roman', serif;
-  --font-script: 'Great Vibes', cursive;
-  --display-stretch: 67%;
+  --font-display: 'Beautique Display Condensed', 'Times New Roman', serif;
+  --font-script: 'UTM Sloop 1', cursive;
+  --display-stretch: normal;
 
   --container: 1196px;
   --header-h: 69px;
@@ -153,10 +207,10 @@ ul {
 .display {
   font-family: var(--font-display);
   font-stretch: var(--display-stretch);
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.2;
   text-transform: uppercase;
-  letter-spacing: -0.005em;
+  letter-spacing: 0.01em;
 }
 
 .gold-text {

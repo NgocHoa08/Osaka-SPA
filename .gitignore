@@ -9,6 +9,7 @@ dist
 .vercel
 .vs/
 *.user
+font spa/
 backend/**/bin/
 backend/**/obj/
 backend/OsakaSpa.Api/appsettings.Local.json

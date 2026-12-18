@@ -6,8 +6,7 @@ import { FaqSection } from '../components/sections/Shared';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
-import { site, socials } from '../data/site';
-import { icon } from '../assets';
+import { site } from '../data/site';
 import { useDocumentTitle } from '../hooks';
 import { PageHero } from './PageHero';
 import './pages.css';
@@ -65,16 +64,6 @@ export default function ContactPage() {
             <div className="contact__map">
               <iframe key={branch.id} title={`Bản đồ ${branch.name}`} src={branch.mapEmbed} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
             </div>
-            <ul className="footer__socials" style={{ justifyContent: 'flex-start', marginTop: 18 }}>
-              {socials.map((s) => (
-                <li key={s.id}>
-                  <a href={s.href} target="_blank" rel="noreferrer">
-                    <img src={icon[s.icon]} alt="" />
-                    <span>{s.label}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
           </div>
           <div className="form-box">
             <p className="script" style={{ textAlign: 'center' }}>
