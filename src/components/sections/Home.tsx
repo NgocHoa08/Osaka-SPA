@@ -72,6 +72,7 @@ export function HeroCarousel() {
 export function Philosophy() {
   const { siteConfig } = useCatalog();
   const ph = siteConfig.philosophy;
+  const collagePhotos = ph.imageMode === 'collage' ? (ph.images ?? []).map((u) => u.trim()).filter(Boolean).slice(0, 4) : [];
   return (
     <section className="philo" id="triet-ly">
       <div className="container">
@@ -92,7 +93,24 @@ export function Philosophy() {
             </Button>
           </Reveal>
           <Reveal className="philo__img" delay={120}>
-            <img src={ph.image || img.philosophy} alt="Kỹ thuật viên Osaka Spa đang chăm sóc khách hàng" loading="lazy" />
+            {collagePhotos.length >= 2 ? (
+              <div className={`philo__collage philo__collage--n${collagePhotos.length}`}>
+                {collagePhotos.map((src, i) => (
+                  <div key={`${i}-${src}`} className="philo__collage-cell">
+                    <img src={src} alt={`Không gian & liệu trình Osaka Spa ${i + 1}`} loading="lazy" />
+                  </div>
+                ))}
+                <span className="philo__collage-badge" aria-hidden="true">
+                  <img src={img.logo} alt="" draggable={false} />
+                </span>
+              </div>
+            ) : (
+              <img
+                src={collagePhotos[0] || ph.image || img.philosophy}
+                alt="Kỹ thuật viên Osaka Spa đang chăm sóc khách hàng"
+                loading="lazy"
+              />
+            )}
           </Reveal>
         </div>
         <img className="philo__line" src="/assets/figma/b0e76fcae23378b7.svg" alt="" aria-hidden="true" />

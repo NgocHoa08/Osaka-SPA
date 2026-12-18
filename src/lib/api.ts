@@ -63,6 +63,10 @@ export interface PhilosophyConfig {
   paragraph: string;
   bullets: string[];
   image: string;
+  /** 'single' uses `image`; 'collage' renders up to 4 individually chosen photos in a 2×2 grid. */
+  imageMode?: 'single' | 'collage';
+  /** Up to 4 individual photos for the Philosophy collage (slots 0..3). */
+  images?: string[];
 }
 
 export interface StatItemConfig {

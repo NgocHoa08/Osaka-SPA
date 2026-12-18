@@ -106,6 +106,8 @@ export const defaultSiteConfig: SiteConfigData = {
       'Chi phí hợp lý, minh bạch.',
     ],
     image: img.philosophy,
+    imageMode: 'single',
+    images: [img.svcTherapy, img.svcBodyMassage, img.whyChoose, img.svcHeadSpa],
   },
   stats: fallbackStats.map((s) => ({ ...s })),
   teamBanner: {
@@ -130,6 +132,11 @@ function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigDa
       ...defaultSiteConfig.philosophy,
       ...(partial.philosophy ?? {}),
       bullets: partial.philosophy?.bullets?.length ? partial.philosophy.bullets : defaultSiteConfig.philosophy.bullets,
+      image: partial.philosophy?.image !== undefined ? partial.philosophy.image.trim() : defaultSiteConfig.philosophy.image,
+      imageMode: partial.philosophy?.imageMode === 'collage' ? 'collage' : 'single',
+      images: Array.isArray(partial.philosophy?.images)
+        ? partial.philosophy.images.slice(0, 4).map((u) => (typeof u === 'string' ? u.trim() : ''))
+        : defaultSiteConfig.philosophy.images,
     },
     stats: partial.stats?.length ? partial.stats : defaultSiteConfig.stats,
     teamBanner: {
@@ -228,7 +235,13 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
             ? {
                 ...res.siteConfig,
                 philosophy: res.siteConfig.philosophy
-                  ? { ...res.siteConfig.philosophy, image: resolveMediaUrl(res.siteConfig.philosophy.image) }
+                  ? {
+                      ...res.siteConfig.philosophy,
+                      image: res.siteConfig.philosophy.image ? resolveMediaUrl(res.siteConfig.philosophy.image) : '',
+                      images: Array.isArray(res.siteConfig.philosophy.images)
+                        ? res.siteConfig.philosophy.images.map((u) => (u ? resolveMediaUrl(u) : ''))
+                        : res.siteConfig.philosophy.images,
+                    }
                   : res.siteConfig.philosophy,
                 teamBanner: res.siteConfig.teamBanner
                   ? {

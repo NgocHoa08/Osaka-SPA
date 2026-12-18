@@ -141,22 +141,27 @@ function MediaLibraryBrowser({
   const [editFolder, setEditFolder] = useState<string>('uploads');
   const [savingMeta, setSavingMeta] = useState(false);
 
-  const loadUploads = useCallback(
-    async (signal?: AbortSignal) => {
-      setLoading(true);
-      try {
-        const list = await api.adminMedia(undefined, signal);
-        setUploads(list);
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          onAuthError?.(err);
-        }
-      } finally {
-        if (!signal?.aborted) setLoading(false);
+  // Multi-select & bulk delete state for uploaded images
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [deletingBulk, setDeletingBulk] = useState(false);
+
+  const onAuthErrorRef = useRef(onAuthError);
+  onAuthErrorRef.current = onAuthError;
+
+  const loadUploads = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    try {
+      const list = await api.adminMedia(undefined, signal);
+      setUploads(list);
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        onAuthErrorRef.current?.(err);
       }
-    },
-    [onAuthError],
-  );
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -294,12 +299,83 @@ function MediaLibraryBrowser({
     try {
       const res = await api.adminDeleteMedia(item.id);
       setUploads((prev) => prev.filter((u) => u.id !== item.id));
+      setSelectedIds((prev) => {
+        if (!prev.has(item.id)) return prev;
+        const next = new Set(prev);
+        next.delete(item.id);
+        return next;
+      });
       if (selectedUrl === item.url) setSelectedUrl('');
       toast?.(res.message);
     } catch (err) {
       if (!onAuthError?.(err)) {
         toast?.(err instanceof ApiError ? err.message : 'Không thể xóa ảnh.', 'error');
       }
+    }
+  };
+
+  const filteredUploadItems = useMemo(() => filteredItems.filter((i) => i.isUpload), [filteredItems]);
+
+  const toggleSelectId = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const onSelectAllUploads = () => {
+    setSelectedIds(new Set(filteredUploadItems.map((i) => i.id)));
+  };
+
+  const onClearSelectedIds = () => {
+    setSelectedIds(new Set());
+  };
+
+  const onToggleSelectMode = () => {
+    setSelectMode((prev) => {
+      const next = !prev;
+      if (!next) setSelectedIds(new Set());
+      return next;
+    });
+  };
+
+  const onBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+    if (!ids.length) return;
+    if (!window.confirm(`Xóa vĩnh viễn ${ids.length} ảnh đã chọn khỏi Thư viện ảnh? Thao tác này không thể hoàn tác.`)) {
+      return;
+    }
+    setDeletingBulk(true);
+    try {
+      const deletedIds = new Set<string>();
+      const deletedUrls = new Set<string>();
+      let failed = 0;
+      for (const id of ids) {
+        try {
+          await api.adminDeleteMedia(id);
+          deletedIds.add(id);
+          const match = uploads.find((u) => u.id === id);
+          if (match) deletedUrls.add(match.url);
+        } catch (err) {
+          if (onAuthError?.(err)) return;
+          failed++;
+        }
+      }
+      if (deletedIds.size > 0) {
+        setUploads((prev) => prev.filter((u) => !deletedIds.has(u.id)));
+        if (deletedUrls.has(selectedUrl)) setSelectedUrl('');
+      }
+      setSelectedIds(new Set());
+      if (uploads.length - deletedIds.size <= 0) setSelectMode(false);
+      if (failed === 0) {
+        toast?.(`Đã xóa ${deletedIds.size} ảnh khỏi Thư viện ảnh!`);
+      } else {
+        toast?.(`Đã xóa ${deletedIds.size} ảnh, ${failed} ảnh xóa thất bại.`, 'error');
+      }
+    } finally {
+      setDeletingBulk(false);
     }
   };
 
@@ -346,13 +422,24 @@ function MediaLibraryBrowser({
         </div>
 
         {tab === 'library' && (
-          <input
-            className="ml-search"
-            placeholder="Tìm tên ảnh (VD: massage, gội đầu, ưu đãi)..."
-            aria-label="Tìm ảnh trong thư viện"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+          <div className="ml-tabs__tools">
+            <button
+              type="button"
+              className={`ml-select-toggle ${selectMode ? 'is-active' : ''}`}
+              disabled={uploads.length === 0 && !selectMode}
+              title={uploads.length === 0 ? 'Chưa có ảnh tải lên để chọn xóa' : 'Chọn nhiều ảnh tải lên để xóa cùng lúc'}
+              onClick={onToggleSelectMode}
+            >
+              {selectMode ? 'Xong chọn xóa' : `Chọn xóa ảnh${uploads.length > 0 ? ` (${uploads.length})` : ''}`}
+            </button>
+            <input
+              className="ml-search"
+              placeholder="Tìm tên ảnh (VD: massage, gội đầu, ưu đãi)..."
+              aria-label="Tìm ảnh trong thư viện"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         )}
       </div>
 
@@ -372,6 +459,41 @@ function MediaLibraryBrowser({
             ))}
           </div>
 
+          {selectMode && (
+            <div className="ml-bulkbar" role="region" aria-label="Thanh chọn xóa nhiều ảnh">
+              <span className="ml-bulkbar__info">
+                Đã chọn <strong>{selectedIds.size}</strong> / {filteredUploadItems.length} ảnh tải lên
+                <small> (chỉ xóa được ảnh bạn đã tải lên, không xóa ảnh mẫu hệ thống)</small>
+              </span>
+              <div className="ml-bulkbar__actions">
+                <button
+                  type="button"
+                  className="ml-btn ml-btn--outline ml-btn--sm"
+                  disabled={filteredUploadItems.length === 0 || deletingBulk}
+                  onClick={onSelectAllUploads}
+                >
+                  Chọn tất cả ({filteredUploadItems.length})
+                </button>
+                <button
+                  type="button"
+                  className="ml-btn ml-btn--outline ml-btn--sm"
+                  disabled={selectedIds.size === 0 || deletingBulk}
+                  onClick={onClearSelectedIds}
+                >
+                  Bỏ chọn
+                </button>
+                <button
+                  type="button"
+                  className="ml-btn ml-btn--danger ml-btn--sm"
+                  disabled={selectedIds.size === 0 || deletingBulk}
+                  onClick={() => void onBulkDelete()}
+                >
+                  {deletingBulk ? 'Đang xóa...' : `Xóa đã chọn (${selectedIds.size})`}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="ml-split">
             <div className="ml-grid-scroll">
               {filteredItems.length === 0 ? (
@@ -386,27 +508,88 @@ function MediaLibraryBrowser({
                 <div className="ml-grid">
                   {filteredItems.map((item) => {
                     const isSelected = activeItem?.url === item.url;
+                    const isBulkChecked = selectedIds.has(item.id);
+                    const handleCardClick = () => {
+                      if (selectMode) {
+                        if (item.isUpload) {
+                          toggleSelectId(item.id);
+                          setSelectedUrl(item.url);
+                        } else {
+                          toast?.('Ảnh mẫu hệ thống không thể xóa — hãy chọn ảnh có nhãn "Đã tải lên".', 'info');
+                        }
+                        return;
+                      }
+                      setSelectedUrl(item.url);
+                    };
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
-                        className={`ml-card ${isSelected ? 'is-selected' : ''}`}
-                        onClick={() => setSelectedUrl(item.url)}
+                        role="button"
+                        tabIndex={0}
+                        className={`ml-card ${!selectMode && isSelected ? 'is-selected' : ''} ${selectMode && isBulkChecked ? 'is-bulk-selected' : ''} ${selectMode && !item.isUpload ? 'is-builtin-dim' : ''}`}
+                        onClick={handleCardClick}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleCardClick();
+                          }
+                        }}
                         onDoubleClick={() => {
-                          if (mode === 'pick') {
+                          if (!selectMode && mode === 'pick') {
                             onSelect?.(item.url, item);
                             onClose?.();
                           }
                         }}
-                        title={mode === 'pick' ? `${item.title} (Nhấp đúp để chọn nhanh)` : item.title}
+                        title={
+                          selectMode
+                            ? item.isUpload
+                              ? 'Bấm để chọn/bỏ chọn xóa ảnh này'
+                              : 'Ảnh mẫu hệ thống (không thể xóa)'
+                            : mode === 'pick'
+                              ? `${item.title} (Nhấp đúp để chọn nhanh)`
+                              : item.title
+                        }
                       >
                         <span className="ml-card__media">
                           <img src={item.url} alt={item.title} loading="lazy" />
                           {item.isUpload && <span className="ml-card__tag ml-card__tag--upload">Đã tải lên</span>}
-                          {isSelected && <span className="ml-card__check" aria-hidden="true">✓</span>}
+                          {selectMode ? (
+                            item.isUpload ? (
+                              <span
+                                className={`ml-card__checkbox ${isBulkChecked ? 'is-checked' : ''}`}
+                                aria-hidden="true"
+                              >
+                                {isBulkChecked ? '✓' : ''}
+                              </span>
+                            ) : (
+                              <span className="ml-card__tag">Ảnh mẫu</span>
+                            )
+                          ) : (
+                            <>
+                              {isSelected && <span className="ml-card__check" aria-hidden="true">✓</span>}
+                              {item.isUpload && (
+                                <button
+                                  type="button"
+                                  className="ml-card__del"
+                                  title={`Xóa ảnh "${item.title}"`}
+                                  aria-label={`Xóa ảnh "${item.title}"`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void onDeleteUpload(item);
+                                  }}
+                                >
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                  </svg>
+                                </button>
+                              )}
+                            </>
+                          )}
                         </span>
                         <span className="ml-card__caption">{item.title}</span>
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -694,7 +877,7 @@ export function MediaPicker({
   aspect = 'rect',
   defaultFolder = 'all',
   uploadFolder = 'uploads',
-  allowEmpty = false,
+  allowEmpty = true,
   placeholder = '/assets/figma/... hoặc https://...',
   onAuthError,
   toast,

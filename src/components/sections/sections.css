@@ -265,10 +265,77 @@
   height: 455.13px;
 }
 
-.philo__img img {
+.philo__img > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.philo__collage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 3px;
+  background: rgba(255, 245, 230, 0.92);
+}
+
+.philo__collage--n2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.philo__collage--n3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.philo__collage--n3 .philo__collage-cell:first-child {
+  grid-row: span 2;
+}
+
+.philo__collage--n4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.philo__collage-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #3a0004;
+}
+
+.philo__collage-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.philo__collage-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 118px;
+  height: 76px;
+  border-radius: 50% / 44%;
+  background: radial-gradient(circle at 50% 35%, #6d070c 0%, #3d0204 100%);
+  border: 2px solid rgba(246, 224, 179, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.philo__collage-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .philo__line {

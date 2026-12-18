@@ -1333,18 +1333,179 @@ export function WebsiteContentManager({
                   onChange={(e) => setBulletsText(e.target.value)}
                 />
               </label>
-              <MediaPicker
-                label="Ảnh minh họa khối Triết lý"
-                theme="light"
-                defaultFolder="promotions"
-                uploadFolder="space"
-                value={cfgDraft.philosophy.image}
-                onChange={(url) =>
-                  setCfgDraft({ ...cfgDraft, philosophy: { ...cfgDraft.philosophy, image: url } })
-                }
-                onAuthError={onAuthError}
-                toast={toast}
-              />
+              <div className="philo-admin-imgbox mpicker--light">
+                <div className="philo-admin-imgbox__head">
+                  <span className="mpicker__label" style={{ margin: 0 }}>Kiểu hiển thị ảnh khối Triết lý</span>
+                  <div className="philo-admin-mode" role="group" aria-label="Chọn kiểu hiển thị ảnh Triết lý">
+                    <button
+                      type="button"
+                      className={`philo-admin-mode__btn ${(cfgDraft.philosophy.imageMode ?? 'single') === 'single' ? 'is-active' : ''}`}
+                      onClick={() =>
+                        setCfgDraft({
+                          ...cfgDraft,
+                          philosophy: { ...cfgDraft.philosophy, imageMode: 'single' },
+                        })
+                      }
+                    >
+                      1 ảnh ghép sẵn
+                    </button>
+                    <button
+                      type="button"
+                      className={`philo-admin-mode__btn ${cfgDraft.philosophy.imageMode === 'collage' ? 'is-active' : ''}`}
+                      onClick={() => {
+                        const existing = cfgDraft.philosophy.images ?? [];
+                        const padded = [0, 1, 2, 3].map(
+                          (idx) =>
+                            existing[idx] ??
+                            [img.svcTherapy, img.svcBodyMassage, img.whyChoose, img.svcHeadSpa][idx],
+                        );
+                        setCfgDraft({
+                          ...cfgDraft,
+                          philosophy: { ...cfgDraft.philosophy, imageMode: 'collage', images: padded },
+                        });
+                      }}
+                    >
+                      Ghép 4 ảnh riêng biệt
+                    </button>
+                  </div>
+                </div>
+
+                {(cfgDraft.philosophy.imageMode ?? 'single') === 'single' ? (
+                  <>
+                    <MediaPicker
+                      label="Ảnh minh họa khối Triết lý"
+                      theme="light"
+                      defaultFolder="promotions"
+                      uploadFolder="space"
+                      allowEmpty
+                      value={cfgDraft.philosophy.image}
+                      onChange={(url) =>
+                        setCfgDraft({ ...cfgDraft, philosophy: { ...cfgDraft.philosophy, image: url } })
+                      }
+                      onAuthError={onAuthError}
+                      toast={toast}
+                    />
+                    {!cfgDraft.philosophy.image && (
+                      <div className="philo-admin-hint">
+                        <span>Đang để trống — nếu lưu, web sẽ dùng lại ảnh ghép mặc định của Osaka Spa.</span>
+                        <button
+                          type="button"
+                          className="mpicker__btn mpicker__btn--ghost"
+                          onClick={() =>
+                            setCfgDraft({
+                              ...cfgDraft,
+                              philosophy: { ...cfgDraft.philosophy, image: img.philosophy },
+                            })
+                          }
+                        >
+                          Khôi phục ảnh mặc định
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  (() => {
+                    const slots = [0, 1, 2, 3].map((idx) => cfgDraft.philosophy.images?.[idx] ?? '');
+                    const slotLabels = [
+                      'Ô 1 · Trên trái',
+                      'Ô 2 · Trên phải',
+                      'Ô 3 · Dưới trái',
+                      'Ô 4 · Dưới phải',
+                    ];
+                    const defaultFour = [img.svcTherapy, img.svcBodyMassage, img.whyChoose, img.svcHeadSpa];
+                    const setSlot = (idx: number, url: string) => {
+                      const nextImages = slots.map((cur, i) => (i === idx ? url : cur));
+                      setCfgDraft({
+                        ...cfgDraft,
+                        philosophy: { ...cfgDraft.philosophy, imageMode: 'collage', images: nextImages },
+                      });
+                    };
+                    const filledCount = slots.filter(Boolean).length;
+                    return (
+                      <div className="philo-admin-collage">
+                        <div className="philo-admin-collage__bar">
+                          <span className="philo-admin-collage__count">
+                            Đã chọn <strong>{filledCount}/4</strong> ảnh (tự động ghép lưới kèm logo Osaka Spa ở giữa)
+                          </span>
+                          <div className="philo-admin-collage__ops">
+                            <button
+                              type="button"
+                              className="mpicker__btn mpicker__btn--ghost"
+                              onClick={() =>
+                                setCfgDraft({
+                                  ...cfgDraft,
+                                  philosophy: { ...cfgDraft.philosophy, imageMode: 'collage', images: defaultFour },
+                                })
+                              }
+                            >
+                              Khôi phục 4 ảnh mẫu
+                            </button>
+                            {filledCount > 0 && (
+                              <button
+                                type="button"
+                                className="mpicker__btn mpicker__btn--danger"
+                                onClick={() =>
+                                  setCfgDraft({
+                                    ...cfgDraft,
+                                    philosophy: { ...cfgDraft.philosophy, imageMode: 'collage', images: ['', '', '', ''] },
+                                  })
+                                }
+                              >
+                                Xóa tất cả 4 ảnh
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="philo-admin-preview" aria-label="Xem trước lưới 4 ảnh Triết lý">
+                          {slots.map((url, idx) => (
+                            <div key={idx} className={`philo-admin-preview__cell ${url ? '' : 'is-empty'}`}>
+                              {url ? (
+                                <>
+                                  <img src={url} alt={slotLabels[idx]} />
+                                  <button
+                                    type="button"
+                                    className="philo-admin-preview__del"
+                                    title={`Xóa ${slotLabels[idx]}`}
+                                    aria-label={`Xóa ${slotLabels[idx]}`}
+                                    onClick={() => setSlot(idx, '')}
+                                  >
+                                    ×
+                                  </button>
+                                </>
+                              ) : (
+                                <span>{slotLabels[idx]} (Trống)</span>
+                              )}
+                            </div>
+                          ))}
+                          {filledCount >= 2 && (
+                            <span className="philo-admin-preview__badge" aria-hidden="true">
+                              <img src={img.logo} alt="" />
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="philo-admin-slots">
+                          {slots.map((url, idx) => (
+                            <MediaPicker
+                              key={idx}
+                              label={slotLabels[idx]}
+                              theme="light"
+                              defaultFolder="space"
+                              uploadFolder="space"
+                              allowEmpty
+                              value={url}
+                              onChange={(nextUrl) => setSlot(idx, nextUrl)}
+                              onAuthError={onAuthError}
+                              toast={toast}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
+              </div>
             </div>
           </div>
 
