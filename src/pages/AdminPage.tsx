@@ -10,6 +10,7 @@ import {
   IconExternal,
   IconHelp,
   IconHome,
+  IconImage,
   IconInbox,
   IconMail,
   IconMenu,
@@ -25,6 +26,7 @@ import {
 } from '../components/admin/AdminIcons';
 import { ArticleManager } from '../components/admin/ArticleManager';
 import { EmailConfigPanel } from '../components/admin/EmailConfigPanel';
+import { MediaLibraryPanel } from '../components/admin/MediaLibrary';
 import { WebsiteContentManager, type CmsSubTab } from '../components/admin/WebsiteContentManager';
 import { Button, Logo, Modal } from '../components/ui';
 import { useCatalog, type Article, type Branch } from '../context/CatalogContext';
@@ -54,6 +56,7 @@ type AdminSection =
   | 'bookings'
   | 'consultations'
   | 'articles'
+  | 'media'
   | 'accounts'
   | 'branches'
   | 'email'
@@ -152,6 +155,11 @@ const SECTION_META: Record<AdminSection, { title: string; subtitle: string; icon
     title: 'Quản lý bài viết Cẩm nang',
     subtitle: 'Viết bài mới, chỉnh sửa Heading 1 / Heading 2 và cập nhật tức thì lên Cẩm nang làm đẹp',
     icon: <IconNewspaper size={22} />,
+  },
+  media: {
+    title: 'Thư viện ảnh (Media Library)',
+    subtitle: 'Tải ảnh từ thiết bị, quản lý kho ảnh Osaka Spa và sử dụng lại ở mọi mục trên website',
+    icon: <IconImage size={22} />,
   },
   accounts: {
     title: 'Quản lý tài khoản quản trị',
@@ -1410,6 +1418,15 @@ export default function AdminPage() {
                     <span className="adm-badge">{adminArticles.length}</span>
                   </button>
                 </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`adm-subitem ${section === 'media' ? 'is-active' : ''}`}
+                    onClick={() => navigate('media')}
+                  >
+                    <span>Thư viện ảnh (Media)</span>
+                  </button>
+                </li>
               </ul>
             )}
           </div>
@@ -2029,6 +2046,13 @@ export default function AdminPage() {
                 onAuthError={handleAuthError}
                 toast={toast}
               />
+            </div>
+          )}
+
+          {/* ================= SECTION: MEDIA LIBRARY ================= */}
+          {section === 'media' && (
+            <div className="adm-panel" style={{ padding: 0, overflow: 'hidden' }}>
+              <MediaLibraryPanel onAuthError={handleAuthError} toast={toast} />
             </div>
           )}
 

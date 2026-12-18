@@ -196,3 +196,18 @@ public class SiteSettingEntity
     public string ConfigJson { get; set; } = "{}";
     public DateTimeOffset UpdatedAt { get; set; }
 }
+
+public class MediaAssetEntity
+{
+    public string Id { get; set; } = "";
+    public string FileName { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Folder { get; set; } = "uploads";
+    public string ContentType { get; set; } = "image/jpeg";
+    public long SizeBytes { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public byte[] Data { get; set; } = [];
+    public string UploadedBy { get; set; } = "admin";
+    public DateTimeOffset CreatedAt { get; set; }
+}

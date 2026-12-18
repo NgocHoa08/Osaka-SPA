@@ -8,6 +8,32 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 const TOKEN_KEY = 'osaka.admin.token';
 const USER_KEY = 'osaka.admin.user';
 
+export type MediaFolder = 'uploads' | 'services' | 'promotions' | 'articles' | 'reviews' | 'space';
+
+export interface MediaAsset {
+  id: string;
+  url: string;
+  fileName: string;
+  title: string;
+  folder: MediaFolder | string;
+  contentType: string;
+  sizeBytes: number;
+  width: number;
+  height: number;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+/** Ensures uploaded `/api/media/...` URLs point to the configured API host (e.g. Render) when running on Vercel. */
+export function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/api/media/') && API_BASE) {
+    return `${API_BASE}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export interface FaqItem {
   id?: number;
   q: string;
@@ -801,6 +827,69 @@ export const api = {
 
   adminDeleteFaq: (id: number) =>
     request<{ ok: boolean; message: string }>(`/api/admin/faqs/${id}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  // ================= Media Library =================
+  adminMedia: async (folder?: string, signal?: AbortSignal): Promise<MediaAsset[]> => {
+    const qs = folder && folder !== 'all' ? `?folder=${encodeURIComponent(folder)}` : '';
+    const list = await request<MediaAsset[]>(`/api/admin/media${qs}`, { auth: true, signal });
+    return list.map((m) => ({ ...m, url: resolveMediaUrl(m.url) }));
+  },
+
+  adminUploadMedia: async (
+    file: File | Blob,
+    opts: { fileName?: string; title?: string; folder?: MediaFolder; width?: number; height?: number } = {},
+  ): Promise<MediaAsset> => {
+    const form = new FormData();
+    const fname = opts.fileName ?? (file instanceof File ? file.name : 'image.webp');
+    form.append('file', file, fname);
+    if (opts.title) form.append('title', opts.title);
+    if (opts.folder) form.append('folder', opts.folder);
+    if (opts.width) form.append('width', String(opts.width));
+    if (opts.height) form.append('height', String(opts.height));
+
+    const headers = new Headers();
+    const token = getAdminToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    const res = await fetch(`${API_BASE}/api/admin/media`, {
+      method: 'POST',
+      headers,
+      body: form,
+    });
+    const text = await res.text();
+    let json: unknown = null;
+    if (text) {
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = null;
+      }
+    }
+    if (!res.ok) {
+      const apiMsg =
+        json && typeof json === 'object' && 'message' in json
+          ? String((json as { message?: unknown }).message ?? '')
+          : '';
+      throw new ApiError(res.status, apiMsg || `Tải ảnh thất bại (${res.status})`, json);
+    }
+    const item = json as MediaAsset;
+    return { ...item, url: resolveMediaUrl(item.url) };
+  },
+
+  adminUpdateMedia: async (id: string, payload: { title: string; folder: string }): Promise<MediaAsset> => {
+    const item = await request<MediaAsset>(`/api/admin/media/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    });
+    return { ...item, url: resolveMediaUrl(item.url) };
+  },
+
+  adminDeleteMedia: (id: string) =>
+    request<{ message: string }>(`/api/admin/media/${encodeURIComponent(id)}`, {
       method: 'DELETE',
       auth: true,
     }),

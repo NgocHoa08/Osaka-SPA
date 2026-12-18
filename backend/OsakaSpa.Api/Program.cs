@@ -115,6 +115,7 @@ app.MapCatalogEndpoints();
 app.MapBookingEndpoints();
 app.MapAdminEndpoints();
 app.MapCmsEndpoints();
+app.MapMediaEndpoints();
 
 app.Run();
 

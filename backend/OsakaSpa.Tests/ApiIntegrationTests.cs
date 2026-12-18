@@ -699,4 +699,93 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
         // Restore original config
         await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, originalCfg));
     }
+
+    [Fact]
+    public async Task MediaLibrary_Upload_Serve_List_Rename_Delete_And_RejectsNonImages()
+    {
+        var super = await LoginAsAsync("admin", "OsakaSpa@2026");
+
+        // Valid 1x1 PNG header bytes
+        byte[] pngBytes =
+        [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+            0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+            0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+            0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE,
+            0x42, 0x60, 0x82
+        ];
+
+        // 1. Reject non-image spoofed payload
+        using (var badForm = new MultipartFormDataContent())
+        {
+            var badFile = new ByteArrayContent("<html>not an image</html>"u8.ToArray());
+            badFile.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            badForm.Add(badFile, "file", "fake.png");
+            using var badReq = new HttpRequestMessage(HttpMethod.Post, "/api/admin/media") { Content = badForm };
+            badReq.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", super.Token);
+            var badRes = await _client.SendAsync(badReq);
+            Assert.Equal(HttpStatusCode.BadRequest, badRes.StatusCode);
+        }
+
+        // 2. Upload valid PNG
+        MediaAssetDto? uploaded;
+        using (var form = new MultipartFormDataContent())
+        {
+            var fc = new ByteArrayContent(pngBytes);
+            fc.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png");
+            form.Add(fc, "file", "spa-room.png");
+            form.Add(new StringContent("Phòng trị liệu VIP"), "title");
+            form.Add(new StringContent("services"), "folder");
+            form.Add(new StringContent("1200"), "width");
+            form.Add(new StringContent("800"), "height");
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/admin/media") { Content = form };
+            req.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", super.Token);
+            var res = await _client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+            uploaded = await res.Content.ReadFromJsonAsync<MediaAssetDto>();
+        }
+
+        Assert.NotNull(uploaded);
+        Assert.Equal("Phòng trị liệu VIP", uploaded!.Title);
+        Assert.Equal("services", uploaded.Folder);
+        Assert.StartsWith("/api/media/med-", uploaded.Url);
+
+        // 3. Public GET returns bytes + ETag 304 support
+        var pubRes = await _client.GetAsync(uploaded.Url);
+        Assert.Equal(HttpStatusCode.OK, pubRes.StatusCode);
+        Assert.Equal("image/png", pubRes.Content.Headers.ContentType?.MediaType);
+        var fetched = await pubRes.Content.ReadAsByteArrayAsync();
+        Assert.Equal(pngBytes, fetched);
+        var etag = pubRes.Headers.ETag?.Tag;
+        Assert.False(string.IsNullOrWhiteSpace(etag));
+
+        using var cachedReq = new HttpRequestMessage(HttpMethod.Get, uploaded.Url);
+        cachedReq.Headers.TryAddWithoutValidation("If-None-Match", etag!);
+        var cachedRes = await _client.SendAsync(cachedReq);
+        Assert.Equal(HttpStatusCode.NotModified, cachedRes.StatusCode);
+
+        // 4. List & rename
+        var listRes = await _client.SendAsync(Authed(HttpMethod.Get, "/api/admin/media?folder=services", super.Token));
+        Assert.Equal(HttpStatusCode.OK, listRes.StatusCode);
+        var items = await listRes.Content.ReadFromJsonAsync<List<MediaAssetDto>>();
+        Assert.Contains(items!, x => x.Id == uploaded.Id);
+
+        var renameRes = await _client.SendAsync(Authed(
+            HttpMethod.Put, $"/api/admin/media/{uploaded.Id}", super.Token,
+            new UpdateMediaAssetRequest("Phòng VIP cập nhật", "space")));
+        Assert.Equal(HttpStatusCode.OK, renameRes.StatusCode);
+        var renamed = await renameRes.Content.ReadFromJsonAsync<MediaAssetDto>();
+        Assert.Equal("Phòng VIP cập nhật", renamed!.Title);
+        Assert.Equal("space", renamed.Folder);
+
+        // 5. Delete
+        var delRes = await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/media/{uploaded.Id}", super.Token));
+        Assert.Equal(HttpStatusCode.OK, delRes.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(uploaded.Url)).StatusCode);
+    }
 }

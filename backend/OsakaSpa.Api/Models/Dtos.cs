@@ -339,3 +339,19 @@ public record SearchResponseDto(
     List<TreatmentDto> Treatments,
     List<ArticleDto> Articles
 );
+
+public record MediaAssetDto(
+    string Id,
+    string Url,
+    string FileName,
+    string Title,
+    string Folder,
+    string ContentType,
+    long SizeBytes,
+    int Width,
+    int Height,
+    string UploadedBy,
+    string CreatedAt
+);
+
+public record UpdateMediaAssetRequest(string Title, string Folder);

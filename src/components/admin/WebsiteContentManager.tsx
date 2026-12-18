@@ -13,37 +13,9 @@ import { activePromotions } from '../../data/content';
 import { api, ApiError } from '../../lib/api';
 import { formatDateVn, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
+import { MediaPicker } from './MediaLibrary';
 
 export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
-
-const IMAGE_PRESETS: { label: string; url: string }[] = [
-  { label: 'Gội đầu dưỡng sinh', url: img.svcHeadSpa },
-  { label: 'Massage body', url: img.svcBodyMassage },
-  { label: 'Massage trị liệu', url: img.svcTherapy },
-  { label: 'Chăm sóc da mặt', url: img.svcFacial },
-  { label: 'Chăm sóc sắc đẹp', url: img.svcBeauty },
-  { label: 'Cổ vai gáy nam', url: img.treatNeckMale },
-  { label: 'Massage chân nữ', url: img.treatFootFemale },
-  { label: 'Massage chân nam', url: img.treatFootMale },
-  { label: 'Ưu đãi 1', url: img.promo1 },
-  { label: 'Ưu đãi 2', url: img.promo2 },
-  { label: 'Ưu đãi 3', url: img.promo3 },
-  { label: 'Triết lý spa', url: img.philosophy },
-];
-
-const AVATAR_PRESETS = [
-  { label: 'Avatar 1', url: img.avatar1 },
-  { label: 'Avatar 2', url: img.avatar2 },
-  { label: 'Avatar 3', url: img.avatar3 },
-];
-
-const REVIEW_PHOTO_PRESETS = [
-  { label: 'Không ảnh', url: '' },
-  { label: 'Ảnh khách 1', url: img.review1 },
-  { label: 'Ảnh khách 2', url: img.review2 },
-  { label: 'Ảnh khách 3', url: img.review3 },
-  { label: 'Không gian spa', url: img.branchNghiaTan },
-];
 
 interface WebsiteContentManagerProps {
   onAuthError: (err: unknown) => boolean;
@@ -1062,16 +1034,18 @@ export function WebsiteContentManager({
                   onChange={(e) => setBulletsText(e.target.value)}
                 />
               </label>
-              <label className="cfg-field">
-                <span>URL ảnh minh họa</span>
-                <input
-                  className="input"
-                  value={cfgDraft.philosophy.image}
-                  onChange={(e) =>
-                    setCfgDraft({ ...cfgDraft, philosophy: { ...cfgDraft.philosophy, image: e.target.value } })
-                  }
-                />
-              </label>
+              <MediaPicker
+                label="Ảnh minh họa khối Triết lý"
+                theme="light"
+                defaultFolder="promotions"
+                uploadFolder="space"
+                value={cfgDraft.philosophy.image}
+                onChange={(url) =>
+                  setCfgDraft({ ...cfgDraft, philosophy: { ...cfgDraft.philosophy, image: url } })
+                }
+                onAuthError={onAuthError}
+                toast={toast}
+              />
             </div>
           </div>
 
@@ -1205,12 +1179,15 @@ export function WebsiteContentManager({
                 />
               </div>
               <div className="bform__field">
-                <input
-                  className="bform__input"
-                  placeholder="URL ảnh đại diện danh mục"
-                  aria-label="Ảnh danh mục"
+                <MediaPicker
+                  label="Ảnh đại diện danh mục"
+                  theme="dark"
+                  defaultFolder="services"
+                  uploadFolder="services"
                   value={svcModal.cardImage}
-                  onChange={(e) => setSvcModal({ ...svcModal, cardImage: e.target.value })}
+                  onChange={(url) => setSvcModal({ ...svcModal, cardImage: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
                 />
               </div>
               <label className="cfg-check">
@@ -1320,25 +1297,16 @@ export function WebsiteContentManager({
                 />
               </div>
               <div className="bform__field">
-                <input
-                  className="bform__input"
-                  placeholder="URL ảnh minh họa"
-                  aria-label="Ảnh liệu trình"
+                <MediaPicker
+                  label="Ảnh minh họa liệu trình"
+                  theme="dark"
+                  defaultFolder="services"
+                  uploadFolder="services"
                   value={treatModal.image}
-                  onChange={(e) => setTreatModal({ ...treatModal, image: e.target.value })}
+                  onChange={(url) => setTreatModal({ ...treatModal, image: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
                 />
-                <div className="cms-mini-picker">
-                  {IMAGE_PRESETS.slice(0, 8).map((p) => (
-                    <button
-                      key={p.url}
-                      type="button"
-                      className={`branch-chip ${treatModal.image === p.url ? 'is-active' : ''}`}
-                      onClick={() => setTreatModal({ ...treatModal, image: p.url })}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
               </div>
               <label className="cfg-check">
                 <input
@@ -1456,25 +1424,16 @@ export function WebsiteContentManager({
                 </div>
               </div>
               <div className="bform__field">
-                <input
-                  className="bform__input"
-                  placeholder="URL ảnh ưu đãi"
-                  aria-label="Ảnh ưu đãi"
+                <MediaPicker
+                  label="Ảnh chương trình ưu đãi"
+                  theme="dark"
+                  defaultFolder="promotions"
+                  uploadFolder="promotions"
                   value={promoModal.image}
-                  onChange={(e) => setPromoModal({ ...promoModal, image: e.target.value })}
+                  onChange={(url) => setPromoModal({ ...promoModal, image: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
                 />
-                <div className="cms-mini-picker">
-                  {IMAGE_PRESETS.slice(8).map((p) => (
-                    <button
-                      key={p.url}
-                      type="button"
-                      className={`branch-chip ${promoModal.image === p.url ? 'is-active' : ''}`}
-                      onClick={() => setPromoModal({ ...promoModal, image: p.url })}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
               </div>
               {modalErr && <p className="bform__error">{modalErr}</p>}
               <div className="bform__submit">
@@ -1548,43 +1507,30 @@ export function WebsiteContentManager({
                 />
               </div>
               <div className="bform__field">
-                <small style={{ opacity: 0.85, display: 'block', marginBottom: 4 }}>Chọn ảnh đại diện:</small>
-                <div className="cms-mini-picker">
-                  {AVATAR_PRESETS.map((a) => (
-                    <button
-                      key={a.url}
-                      type="button"
-                      className={`branch-chip ${reviewModal.avatar === a.url ? 'is-active' : ''}`}
-                      onClick={() => setReviewModal({ ...reviewModal, avatar: a.url })}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
+                <MediaPicker
+                  label="Ảnh đại diện khách hàng"
+                  theme="dark"
+                  aspect="avatar"
+                  defaultFolder="reviews"
+                  uploadFolder="reviews"
+                  value={reviewModal.avatar}
+                  onChange={(url) => setReviewModal({ ...reviewModal, avatar: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
+                />
               </div>
               <div className="bform__field">
-                <small style={{ opacity: 0.85, display: 'block', marginBottom: 4 }}>
-                  Ảnh thực tế (có ảnh sẽ hiện trên carousel Trang chủ):
-                </small>
-                <input
-                  className="bform__input"
-                  placeholder="Để trống nếu không kèm ảnh"
-                  aria-label="Ảnh thực tế đánh giá"
+                <MediaPicker
+                  label="Ảnh thực tế (có ảnh sẽ hiện trên carousel Trang chủ)"
+                  theme="dark"
+                  defaultFolder="reviews"
+                  uploadFolder="reviews"
+                  allowEmpty
                   value={reviewModal.photo}
-                  onChange={(e) => setReviewModal({ ...reviewModal, photo: e.target.value })}
+                  onChange={(url) => setReviewModal({ ...reviewModal, photo: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
                 />
-                <div className="cms-mini-picker">
-                  {REVIEW_PHOTO_PRESETS.map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      className={`branch-chip ${reviewModal.photo === p.url ? 'is-active' : ''}`}
-                      onClick={() => setReviewModal({ ...reviewModal, photo: p.url })}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
               </div>
               {modalErr && <p className="bform__error">{modalErr}</p>}
               <div className="bform__submit">

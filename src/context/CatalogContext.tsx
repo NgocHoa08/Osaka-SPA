@@ -21,7 +21,7 @@ import {
   stats as fallbackStats,
   type Branch,
 } from '../data/site';
-import { api, type CatalogData, type FaqItem, type SiteConfigData } from '../lib/api';
+import { api, resolveMediaUrl, type CatalogData, type FaqItem, type SiteConfigData } from '../lib/api';
 
 export const defaultSiteConfig: SiteConfigData = {
   site: { ...fallbackSite },
@@ -98,7 +98,28 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     try {
       const res = await api.getCatalog(signal);
       if (res && res.branches?.length) {
-        setData(res);
+        const normalized: CatalogData = {
+          ...res,
+          branches: res.branches.map((b) => ({ ...b, image: resolveMediaUrl(b.image) })),
+          services: res.services.map((s) => ({ ...s, cardImage: resolveMediaUrl(s.cardImage) })),
+          treatments: res.treatments.map((t) => ({ ...t, image: resolveMediaUrl(t.image) })),
+          promotions: res.promotions.map((p) => ({ ...p, image: resolveMediaUrl(p.image) })),
+          testimonials: res.testimonials.map((t) => ({
+            ...t,
+            avatar: resolveMediaUrl(t.avatar),
+            photo: t.photo ? resolveMediaUrl(t.photo) : t.photo,
+          })),
+          articles: res.articles.map((a) => ({ ...a, image: resolveMediaUrl(a.image) })),
+          siteConfig: res.siteConfig
+            ? {
+                ...res.siteConfig,
+                philosophy: res.siteConfig.philosophy
+                  ? { ...res.siteConfig.philosophy, image: resolveMediaUrl(res.siteConfig.philosophy.image) }
+                  : res.siteConfig.philosophy,
+              }
+            : res.siteConfig,
+        };
+        setData(normalized);
         setLoadedFromApi(true);
       }
     } catch {

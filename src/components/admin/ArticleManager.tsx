@@ -12,6 +12,7 @@ import {
 } from '../../data/articles';
 import { api, ApiError } from '../../lib/api';
 import { formatDateVn, toIsoDate } from '../../lib/format';
+import { MediaPicker } from './MediaLibrary';
 
 type BlockKind = Block['type'];
 
@@ -34,19 +35,6 @@ interface EditorState {
   image: string;
   blocks: EditorBlock[];
 }
-
-const COVER_PRESETS: { label: string; url: string }[] = [
-  { label: 'Massage chân', url: img.blogFeatured },
-  { label: 'Chăm sóc da 1', url: img.blog1 },
-  { label: 'Chăm sóc da 2', url: img.blog2 },
-  { label: 'Thư giãn spa', url: img.blog3 },
-  { label: 'Gội đầu dưỡng sinh', url: img.svcHeadSpa },
-  { label: 'Massage body', url: img.svcBodyMassage },
-  { label: 'Massage trị liệu', url: img.svcTherapy },
-  { label: 'Chăm sóc da mặt', url: img.svcFacial },
-  { label: 'Cổ vai gáy', url: img.treatNeckMale },
-  { label: 'Không gian spa', url: img.branchNghiaTan },
-];
 
 const BLOCK_TYPES: { type: BlockKind; short: string; label: string; placeholder: string }[] = [
   { type: 'h1', short: 'H1', label: 'Heading 1', placeholder: 'Nhập tiêu đề lớn Heading 1...' },
@@ -452,31 +440,18 @@ export function ArticleManager({
                   </label>
 
                   <div className="cfg-field art-meta-grid__full">
-                    <span>Ảnh bìa bài viết (chọn nhanh hoặc dán URL ảnh)</span>
-                    <input
-                      className="input"
-                      placeholder="/assets/figma/... hoặc https://..."
+                    <MediaPicker
+                      label="Ảnh bìa bài viết"
+                      theme="light"
+                      defaultFolder="articles"
+                      uploadFolder="articles"
                       value={editor.image}
-                      onChange={(e) =>
-                        setEditor((prev) => (prev ? { ...prev, image: e.target.value } : prev))
+                      onChange={(url) =>
+                        setEditor((prev) => (prev ? { ...prev, image: url } : prev))
                       }
+                      onAuthError={onAuthError}
+                      toast={toast}
                     />
-                    <div className="cover-picker" role="group" aria-label="Chọn ảnh bìa có sẵn">
-                      {COVER_PRESETS.map((p) => (
-                        <button
-                          key={p.url}
-                          type="button"
-                          className={`cover-thumb ${editor.image === p.url ? 'is-active' : ''}`}
-                          onClick={() =>
-                            setEditor((prev) => (prev ? { ...prev, image: p.url } : prev))
-                          }
-                          title={p.label}
-                        >
-                          <img src={p.url} alt={p.label} />
-                          <span>{p.label}</span>
-                        </button>
-                      ))}
-                    </div>
                   </div>
                 </div>
               </div>

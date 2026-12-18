@@ -28,6 +28,21 @@ public static class DbSeeder
                         "ConfigJson" text NOT NULL,
                         "UpdatedAt" timestamp with time zone NOT NULL
                     );
+                    CREATE TABLE IF NOT EXISTS "MediaAssets" (
+                        "Id" varchar(64) NOT NULL PRIMARY KEY,
+                        "FileName" varchar(200) NOT NULL,
+                        "Title" varchar(200) NOT NULL,
+                        "Folder" varchar(40) NOT NULL,
+                        "ContentType" varchar(64) NOT NULL,
+                        "SizeBytes" bigint NOT NULL,
+                        "Width" integer NOT NULL,
+                        "Height" integer NOT NULL,
+                        "Data" bytea NOT NULL,
+                        "UploadedBy" varchar(64) NOT NULL,
+                        "CreatedAt" timestamp with time zone NOT NULL
+                    );
+                    CREATE INDEX IF NOT EXISTS "IX_MediaAssets_Folder" ON "MediaAssets" ("Folder");
+                    CREATE INDEX IF NOT EXISTS "IX_MediaAssets_CreatedAt" ON "MediaAssets" ("CreatedAt");
                     """, ct);
             }
         }

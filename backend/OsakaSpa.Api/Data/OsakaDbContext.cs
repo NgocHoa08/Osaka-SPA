@@ -18,6 +18,7 @@ public class OsakaDbContext(DbContextOptions<OsakaDbContext> options) : DbContex
     public DbSet<EmailSettingEntity> EmailSettings => Set<EmailSettingEntity>();
     public DbSet<EmailLogEntity> EmailLogs => Set<EmailLogEntity>();
     public DbSet<SiteSettingEntity> SiteSettings => Set<SiteSettingEntity>();
+    public DbSet<MediaAssetEntity> MediaAssets => Set<MediaAssetEntity>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -218,6 +219,21 @@ public class OsakaDbContext(DbContextOptions<OsakaDbContext> options) : DbContex
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).ValueGeneratedNever();
             e.Property(x => x.ConfigJson).IsRequired();
+        });
+
+        model.Entity<MediaAssetEntity>(e =>
+        {
+            e.ToTable("MediaAssets");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(64);
+            e.Property(x => x.FileName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Title).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Folder).HasMaxLength(40).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Data).IsRequired();
+            e.Property(x => x.UploadedBy).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.Folder);
+            e.HasIndex(x => x.CreatedAt);
         });
     }
 }
