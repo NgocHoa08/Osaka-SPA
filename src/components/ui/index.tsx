@@ -247,6 +247,9 @@ export function Modal({
 }) {
   useBodyLock(open);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     const prevFocus = document.activeElement as HTMLElement | null;
@@ -255,9 +258,13 @@ export function Modal({
       Array.from(
         node?.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])') ?? [],
       );
-    window.setTimeout(() => (focusables()[0] ?? node)?.focus(), 30);
+    const timer = window.setTimeout(() => {
+      if (node && !node.contains(document.activeElement)) {
+        (focusables()[0] ?? node)?.focus();
+      }
+    }, 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
       if (e.key === 'Tab') {
         const f = focusables();
         if (!f.length) return;
@@ -274,10 +281,11 @@ export function Modal({
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener('keydown', onKey);
       prevFocus?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return createPortal(
