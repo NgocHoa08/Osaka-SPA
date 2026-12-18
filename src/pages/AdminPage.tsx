@@ -46,7 +46,7 @@ import {
   type OrderStreamEvent,
 } from '../lib/api';
 import { statusLabel, type Booking, type BookingStatus } from '../lib/booking';
-import { formatDateVn, formatVnd, toIsoDate, weekdayVn } from '../lib/format';
+import { formatDateVn, formatPriceOrContact, formatVnd, toIsoDate, weekdayVn } from '../lib/format';
 import { downloadIcs } from '../lib/ics';
 import './pages.css';
 import './admin.css';
@@ -1006,11 +1006,11 @@ export default function AdminPage() {
           </td>
           <td>{findBranch(b.branchId)?.shortName ?? b.branchId}</td>
           <td>
-            <strong>{b.time}</strong>
+            <strong>{b.time || 'Linh hoạt'}</strong>
             <br />
             <small>{formatDateVn(b.date)}</small>
           </td>
-          <td>{formatVnd(b.total)}</td>
+          <td>{formatPriceOrContact(b.total)}</td>
           <td>
             <span className={`status status--${b.status}`}>{statusLabel[b.status]}</span>
           </td>
@@ -2433,12 +2433,13 @@ export default function AdminPage() {
               <div>
                 <dt>Thời gian hẹn</dt>
                 <dd>
-                  {detailBooking.time} · {weekdayVn(detailBooking.date)}, {formatDateVn(detailBooking.date)}
+                  {detailBooking.time ? `${detailBooking.time} · ` : 'Linh hoạt · '}
+                  {weekdayVn(detailBooking.date)}, {formatDateVn(detailBooking.date)}
                 </dd>
               </div>
               <div>
                 <dt>Tổng tạm tính</dt>
-                <dd style={{ color: 'var(--c-gold)', fontWeight: 700 }}>{formatVnd(detailBooking.total)}</dd>
+                <dd style={{ color: 'var(--c-gold)', fontWeight: 700 }}>{formatPriceOrContact(detailBooking.total)}</dd>
               </div>
               <div>
                 <dt>Thời điểm đặt</dt>

@@ -16,7 +16,11 @@ export function filterTreatments(
   const sorted = [...out];
   switch (opts.sort) {
     case 'price-asc':
-      return sorted.sort((a, b) => a.price - b.price || a.duration - b.duration);
+      return sorted.sort(
+        (a, b) =>
+          (a.price > 0 ? a.price : Number.MAX_SAFE_INTEGER) - (b.price > 0 ? b.price : Number.MAX_SAFE_INTEGER) ||
+          a.duration - b.duration,
+      );
     case 'price-desc':
       return sorted.sort((a, b) => b.price - a.price || a.duration - b.duration);
     case 'duration':
@@ -30,9 +34,10 @@ export function filterTreatments(
 export function priceRange(slug: string, source?: Treatment[]) {
   const list = source ? source.filter((t) => t.categoryId === slug) : treatmentsOf(slug);
   if (!list.length) return null;
+  const priced = list.filter((t) => t.price > 0);
   return {
-    min: Math.min(...list.map((t) => t.price)),
-    max: Math.max(...list.map((t) => t.price)),
+    min: priced.length ? Math.min(...priced.map((t) => t.price)) : 0,
+    max: priced.length ? Math.max(...priced.map((t) => t.price)) : 0,
     minDur: Math.min(...list.map((t) => t.duration)),
     maxDur: Math.max(...list.map((t) => t.duration)),
     count: list.length,

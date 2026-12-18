@@ -6,7 +6,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
 import { useDocumentTitle } from '../hooks';
 import { filterTreatments, type GenderFilter, type SortKey } from '../lib/catalog';
-import { formatVnd } from '../lib/format';
+import { formatPriceOrContact } from '../lib/format';
 import { PageHero } from './PageHero';
 import './pages.css';
 
@@ -109,7 +109,7 @@ export default function PricePage() {
                       {t.popular && <span className="tag tag--gold">Phổ biến</span>}
                     </div>
                   </div>
-                  <span className="price-row__price">{formatVnd(t.price)}</span>
+                  <span className="price-row__price">{formatPriceOrContact(t.price)}</span>
                   <Button onClick={() => openBooking({ serviceId: t.id })}>Đặt lịch</Button>
                 </li>
               ))}

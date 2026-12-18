@@ -14,8 +14,8 @@ function icsLocal(date: string, minutesFromMidnight: number): string {
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
 export function buildIcs(b: Booking): string {
-  const [h, m] = b.time.split(':').map(Number);
-  const start = h * 60 + m;
+  const [h, m] = (b.time?.trim() || '09:00').split(':').map(Number);
+  const start = (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0);
   const t = findTreatment(b.serviceId);
   const br = findBranch(b.branchId);
   return [

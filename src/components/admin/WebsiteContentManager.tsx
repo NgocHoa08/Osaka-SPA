@@ -12,16 +12,19 @@ import {
 import { activePromotions } from '../../data/content';
 import { api, ApiError } from '../../lib/api';
 import { priceRange } from '../../lib/catalog';
-import { formatDateVn, formatVnd, toIsoDate } from '../../lib/format';
+import { formatDateVn, formatPriceOrContact, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
 import { MediaPicker } from './MediaLibrary';
 
 export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
 
-/** Accepts "250000", "250.000", "250,000", "250 000" -> integer 250000 (or NaN if invalid). */
+/** Accepts "", "liên hệ", "0", "250000", "250.000", "250,000" -> integer (0 means "Liên hệ", NaN if invalid). */
 function parseVndInput(raw: string): number {
-  const digits = raw.replace(/[.,\sđ₫]/gi, '').trim();
-  if (!digits || !/^\d+$/.test(digits)) return Number.NaN;
+  const trimmed = raw.trim();
+  if (!trimmed || /^li[eê]n\s*h[eệ]$/i.test(trimmed)) return 0;
+  const digits = trimmed.replace(/[.,\sđ₫]/gi, '').trim();
+  if (!digits) return 0;
+  if (!/^\d+$/.test(digits)) return Number.NaN;
   return Number.parseInt(digits, 10);
 }
 
@@ -130,7 +133,7 @@ export function WebsiteContentManager({
         categoryId: services[0]?.slug ?? 'massage-tri-lieu',
         name: '',
         duration: '60',
-        price: '350000',
+        price: '',
         gender: '',
         description: '',
         image: img.svcTherapy,
@@ -222,7 +225,7 @@ export function WebsiteContentManager({
       categoryId: treatCatFilter !== 'all' ? treatCatFilter : services[0]?.slug ?? 'massage-tri-lieu',
       name: '',
       duration: '60',
-      price: '250000',
+      price: '',
       gender: '',
       description: '',
       image: img.svcTherapy,
@@ -238,7 +241,7 @@ export function WebsiteContentManager({
       categoryId: t.categoryId,
       name: t.name,
       duration: String(t.duration),
-      price: String(t.price),
+      price: t.price > 0 ? String(t.price) : '',
       gender: t.gender ?? '',
       description: t.description,
       image: t.image,
@@ -251,12 +254,13 @@ export function WebsiteContentManager({
     if (!treatModal) return;
     const parsedPrice = parseVndInput(treatModal.price);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 50_000_000) {
-      setModalErr('Giá bán không hợp lệ (nhập số VNĐ từ 0 đến 50.000.000, VD: 250000 hoặc 250.000).');
+      setModalErr('Giá bán không hợp lệ (nhập số VNĐ từ 0 đến 50.000.000, hoặc để trống để hiển thị "Liên hệ").');
       return;
     }
-    const parsedDuration = Number.parseInt(treatModal.duration, 10);
+    const rawDur = treatModal.duration.trim();
+    const parsedDuration = rawDur ? Number.parseInt(rawDur, 10) : 60;
     if (!Number.isFinite(parsedDuration) || parsedDuration < 10 || parsedDuration > 360) {
-      setModalErr('Thời lượng phải từ 10 đến 360 phút.');
+      setModalErr('Thời lượng phải từ 10 đến 360 phút (hoặc để trống để mặc định 60 phút).');
       return;
     }
     setBusy(true);
@@ -274,10 +278,10 @@ export function WebsiteContentManager({
       };
       if (treatModal.mode === 'create') {
         const created = await api.adminCreateTreatment(payload);
-        toast(`Đã thêm liệu trình "${created.name}" (${formatVnd(created.price)})`);
+        toast(`Đã thêm liệu trình "${created.name}" (${formatPriceOrContact(created.price)})`);
       } else if (treatModal.id) {
         const updated = await api.adminUpdateTreatment(treatModal.id, payload);
-        toast(`Đã cập nhật giá "${updated.name}": ${formatVnd(updated.price)}`);
+        toast(`Đã cập nhật giá "${updated.name}": ${formatPriceOrContact(updated.price)}`);
       }
       await reloadCatalog();
       setTreatModal(null);
@@ -295,7 +299,7 @@ export function WebsiteContentManager({
   const onSaveInlinePrice = async (t: Treatment) => {
     const parsedPrice = parseVndInput(inlinePriceVal);
     if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 50_000_000) {
-      toast('Giá bán không hợp lệ (VD: 250000 hoặc 250.000).', 'error');
+      toast('Giá bán không hợp lệ (nhập số VNĐ hoặc để trống = Liên hệ).', 'error');
       return;
     }
     setSavingInlineId(t.id);
@@ -313,7 +317,7 @@ export function WebsiteContentManager({
       });
       await reloadCatalog();
       setInlinePriceId(null);
-      toast(`Đã đổi giá "${updated.name}" thành ${formatVnd(updated.price)}`);
+      toast(`Đã đổi giá "${updated.name}" thành ${formatPriceOrContact(updated.price)}`);
     } catch (err) {
       if (!onAuthError(err)) {
         toast(err instanceof ApiError ? err.message : 'Không thể cập nhật giá dịch vụ.', 'error');
@@ -705,6 +709,7 @@ export function WebsiteContentManager({
                               <input
                                 className="input inline-price__input"
                                 inputMode="numeric"
+                                placeholder="Trống = Liên hệ"
                                 aria-label={`Giá mới cho ${t.name}`}
                                 value={inlinePriceVal}
                                 onChange={(e) => setInlinePriceVal(e.target.value)}
@@ -740,13 +745,13 @@ export function WebsiteContentManager({
                             <button
                               type="button"
                               className="inline-price__trigger"
-                              title="Bấm để sửa nhanh giá dịch vụ này"
+                              title="Bấm để sửa nhanh giá dịch vụ này (để trống sẽ hiển thị Liên hệ)"
                               onClick={() => {
                                 setInlinePriceId(t.id);
-                                setInlinePriceVal(String(t.price));
+                                setInlinePriceVal(t.price > 0 ? String(t.price) : '');
                               }}
                             >
-                              <strong>{formatVnd(t.price)}</strong>
+                              <strong>{formatPriceOrContact(t.price)}</strong>
                               <span className="inline-price__hint">Sửa giá</span>
                             </button>
                           )}
@@ -802,7 +807,11 @@ export function WebsiteContentManager({
                           {r ? (
                             <>
                               <strong style={{ color: 'var(--c-gold)' }}>
-                                {r.min === r.max ? formatVnd(r.min) : `${formatVnd(r.min)} – ${formatVnd(r.max)}`}
+                                {r.min === 0
+                                  ? 'Liên hệ'
+                                  : r.min === r.max
+                                    ? formatVnd(r.min)
+                                    : `${formatVnd(r.min)} – ${formatVnd(r.max)}`}
                               </strong>
                               <br />
                               <small style={{ opacity: 0.72 }}>{r.count} liệu trình</small>
@@ -1394,34 +1403,32 @@ export function WebsiteContentManager({
               <div className="bform__row">
                 <div className="bform__field">
                   <span className="bform__label">
-                    Giá bán (VNĐ)*{' '}
+                    Giá bán (VNĐ){' '}
                     {Number.isFinite(parseVndInput(treatModal.price)) && (
-                      <em className="bform__hint-gold">= {formatVnd(parseVndInput(treatModal.price))}</em>
+                      <em className="bform__hint-gold">= {formatPriceOrContact(parseVndInput(treatModal.price))}</em>
                     )}
                   </span>
                   <input
                     className="bform__input"
                     type="text"
                     inputMode="numeric"
-                    placeholder="VD: 250000 hoặc 250.000"
+                    placeholder="Để trống = Liên hệ (VD: 250.000)"
                     aria-label="Giá liệu trình"
                     value={treatModal.price}
                     onChange={(e) => setTreatModal({ ...treatModal, price: e.target.value })}
-                    required
                   />
                 </div>
                 <div className="bform__field">
-                  <span className="bform__label">Thời lượng (phút)*</span>
+                  <span className="bform__label">Thời lượng (phút)</span>
                   <input
                     className="bform__input"
                     type="number"
                     min={10}
                     max={360}
-                    placeholder="VD: 60"
+                    placeholder="Mặc định 60 phút"
                     aria-label="Thời lượng liệu trình"
                     value={treatModal.duration}
                     onChange={(e) => setTreatModal({ ...treatModal, duration: e.target.value })}
-                    required
                   />
                 </div>
               </div>

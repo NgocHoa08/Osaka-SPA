@@ -1,6 +1,9 @@
 /** 250000 -> "250.000đ" */
 export const formatVnd = (value: number) => `${Math.round(value).toLocaleString('de-DE')}đ`;
 
+/** 250000 -> "250.000đ", 0 -> "Liên hệ" */
+export const formatPriceOrContact = (value: number) => (value > 0 ? formatVnd(value) : 'Liên hệ');
+
 /** 250000 -> "250k", 1500000 -> "1,5tr" */
 export function formatShortVnd(value: number): string {
   if (value >= 1_000_000) {
@@ -9,6 +12,9 @@ export function formatShortVnd(value: number): string {
   }
   return `${Math.round(value / 1000)}k`;
 }
+
+/** 250000 -> "250k", 0 -> "Liên hệ" */
+export const formatShortPriceOrContact = (value: number) => (value > 0 ? formatShortVnd(value) : 'Liên hệ');
 
 const pad = (n: number) => String(n).padStart(2, '0');
 

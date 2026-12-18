@@ -6,7 +6,7 @@ import type { Promotion } from '../../data/content';
 import type { Testimonial } from '../../data/content';
 import type { ServiceLanding, Treatment } from '../../data/services';
 import type { Branch } from '../../data/site';
-import { formatDateVn, formatShortVnd, formatVnd } from '../../lib/format';
+import { formatDateVn, formatShortPriceOrContact, formatVnd } from '../../lib/format';
 import { Button, Stars } from '../ui';
 import './cards.css';
 
@@ -45,7 +45,7 @@ export function PackageCard({ treatment, image, imagePos }: { treatment: Treatme
       <span className="svc-card__frame pkg-card__frame" />
       <div className="pkg-card__body">
         <h3 className="pkg-card__name">{treatment.name}</h3>
-        <p className="display gold-text pkg-card__price">{formatShortVnd(treatment.price)}</p>
+        <p className="display gold-text pkg-card__price">{formatShortPriceOrContact(treatment.price)}</p>
         <div className="pkg-card__actions">
           <button type="button" onClick={() => openBooking({ serviceId: treatment.id })}>
             Đặt lịch ngay
@@ -70,7 +70,7 @@ export function TreatmentItem({ treatment }: { treatment: Treatment }) {
       </span>
       <span className="treat-item__body">
         <strong className="treat-item__name">{treatment.name}</strong>
-        <span className="treat-item__price">Từ {formatVnd(treatment.price)}</span>
+        <span className="treat-item__price">{treatment.price > 0 ? `Từ ${formatVnd(treatment.price)}` : 'Liên hệ'}</span>
         <span className="treat-item__desc">{treatment.description}</span>
       </span>
     </button>

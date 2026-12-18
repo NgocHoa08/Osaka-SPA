@@ -8,7 +8,7 @@ import { site } from '../data/site';
 import { useDocumentTitle } from '../hooks';
 import { api } from '../lib/api';
 import { canCancel, minutesUntil, statusLabel, type Booking } from '../lib/booking';
-import { formatDateVn, formatVnd, weekdayVn } from '../lib/format';
+import { formatDateVn, formatPriceOrContact, weekdayVn } from '../lib/format';
 import { downloadIcs } from '../lib/ics';
 import { PageHero } from './PageHero';
 import './pages.css';
@@ -117,7 +117,7 @@ export default function MyBookingsPage() {
                         <div>
                           <dt>Thời gian</dt>
                           <dd>
-                            {b.time} · {weekdayVn(b.date)}, {formatDateVn(b.date)}
+                            {b.time || 'Linh hoạt'} · {weekdayVn(b.date)}, {formatDateVn(b.date)}
                           </dd>
                         </div>
                         <div>
@@ -132,7 +132,7 @@ export default function MyBookingsPage() {
                         </div>
                         <div>
                           <dt>Tạm tính</dt>
-                          <dd>{formatVnd(b.total)}</dd>
+                          <dd>{formatPriceOrContact(b.total)}</dd>
                         </div>
                         {b.status !== 'cancelled' && (
                           <div>

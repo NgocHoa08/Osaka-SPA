@@ -125,7 +125,7 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
                 BranchId = branch!.Id,
                 ServiceId = treatment.Id,
                 Date = req.Date,
-                Time = req.Time,
+                Time = (req.Time ?? "").Trim(),
                 Duration = treatment.Duration,
                 Note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim(),
                 Total = total,

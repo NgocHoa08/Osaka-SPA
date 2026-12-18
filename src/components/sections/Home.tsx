@@ -45,11 +45,17 @@ const slides: Slide[] = [
 export function HeroCarousel() {
   const { treatmentsOf } = useCatalog();
   const liveSlides = useMemo<Slide[]>(() => {
-    const therapy = treatmentsOf('massage-tri-lieu');
-    const minTherapyPrice = therapy.length ? Math.min(...therapy.map((t) => t.price)) : 250000;
+    const therapy = treatmentsOf('massage-tri-lieu').filter((t) => t.price > 0);
+    const minTherapyPrice = therapy.length ? Math.min(...therapy.map((t) => t.price)) : 0;
     return slides.map((s) =>
       s.kind === 'composed' && s.to === '/dich-vu/massage-tri-lieu'
-        ? { ...s, text: `Massage cổ, vai, gáy, chân chuyên sâu – chỉ từ ${formatVnd(minTherapyPrice)}.` }
+        ? {
+            ...s,
+            text:
+              minTherapyPrice > 0
+                ? `Massage cổ, vai, gáy, chân chuyên sâu – chỉ từ ${formatVnd(minTherapyPrice)}.`
+                : 'Massage cổ, vai, gáy, chân chuyên sâu – liên hệ nhận tư vấn.',
+          }
         : s,
     );
   }, [treatmentsOf]);

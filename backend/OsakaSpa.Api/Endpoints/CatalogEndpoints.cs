@@ -86,7 +86,7 @@ public static class CatalogEndpoints
             {
                 list = sort switch
                 {
-                    "price-asc" => list.OrderBy(t => t.Price).ThenBy(t => t.Duration).ToList(),
+                    "price-asc" => list.OrderBy(t => t.Price > 0 ? t.Price : int.MaxValue).ThenBy(t => t.Duration).ToList(),
                     "price-desc" => list.OrderByDescending(t => t.Price).ThenBy(t => t.Duration).ToList(),
                     "duration" => list.OrderBy(t => t.Duration).ThenBy(t => t.Price).ToList(),
                     _ => list.OrderByDescending(t => t.Popular).ThenBy(t => t.SortOrder).ToList(),

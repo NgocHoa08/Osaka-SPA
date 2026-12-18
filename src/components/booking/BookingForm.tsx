@@ -15,7 +15,7 @@ import {
   type BookingInput,
   type Slot,
 } from '../../lib/booking';
-import { formatDateVn, formatVnd, toIsoDate, weekdayVn } from '../../lib/format';
+import { formatDateVn, formatPriceOrContact, formatVnd, toIsoDate, weekdayVn } from '../../lib/format';
 import { downloadIcs } from '../../lib/ics';
 import { Button } from '../ui';
 import './booking.css';
@@ -248,7 +248,7 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
             <optgroup key={s.slug} label={s.name}>
               {treatmentsOf(s.slug).map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} – {formatVnd(t.price)}
+                  {t.name} – {formatPriceOrContact(t.price)}
                 </option>
               ))}
             </optgroup>
@@ -283,7 +283,7 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
             disabled={!values.date || !branchId || loadingSlots}
             title={!branchId ? 'Vui lòng chọn cơ sở trước' : !values.date ? 'Vui lòng chọn ngày trước' : undefined}
           >
-            <option value="">{loadingSlots ? 'Đang kiểm tra giờ...' : 'Giờ'}</option>
+            <option value="">{loadingSlots ? 'Đang kiểm tra giờ...' : 'Giờ hẹn (không bắt buộc)'}</option>
             {slots.map((s) => (
               <option key={s.time} value={s.time} disabled={!s.available}>
                 {s.time}
@@ -296,12 +296,12 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
 
       {noSlotsLeft && (
         <p className="bform__notice">
-          Ngày {formatDateVn(values.date)} đã hết khung giờ trống.
+          Ngày {formatDateVn(values.date)} hiện hết khung giờ đặt sẵn — bạn vẫn có thể để trống giờ để spa liên hệ sắp xếp.
           {suggestion && (
             <>
               {' '}
               <button type="button" className="link-underline" onClick={() => setValues((v) => ({ ...v, date: suggestion }))}>
-                Chọn ngày gần nhất còn trống: {formatDateVn(suggestion)}
+                Hoặc chọn ngày gần nhất còn trống: {formatDateVn(suggestion)}
               </button>
             </>
           )}
@@ -329,12 +329,20 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
           )}
           {treatment && (
             <span>
-              Tạm tính: <strong>{formatVnd(pricing.total)}</strong>
-              {pricing.rate > 0 && (
-                <em>
-                  {' '}
-                  (đã giảm {pricing.rate * 100}% cho nhóm {people} người – tiết kiệm {formatVnd(pricing.discount)})
-                </em>
+              {treatment.price > 0 ? (
+                <>
+                  Tạm tính: <strong>{formatVnd(pricing.total)}</strong>
+                  {pricing.rate > 0 && (
+                    <em>
+                      {' '}
+                      (đã giảm {pricing.rate * 100}% cho nhóm {people} người – tiết kiệm {formatVnd(pricing.discount)})
+                    </em>
+                  )}
+                </>
+              ) : (
+                <>
+                  Giá dịch vụ: <strong>Liên hệ</strong>
+                </>
               )}
               {' · '}
               {treatment.duration} phút
@@ -398,7 +406,8 @@ export function BookingSuccess({ booking, onAgain }: { booking: Booking; onAgain
         <div>
           <dt>Thời gian</dt>
           <dd>
-            {booking.time} – {weekdayVn(booking.date)}, {formatDateVn(booking.date)}
+            {booking.time ? `${booking.time} – ` : 'Linh hoạt – '}
+            {weekdayVn(booking.date)}, {formatDateVn(booking.date)}
           </dd>
         </div>
         <div>
@@ -413,7 +422,7 @@ export function BookingSuccess({ booking, onAgain }: { booking: Booking; onAgain
         </div>
         <div>
           <dt>Tạm tính</dt>
-          <dd>{formatVnd(booking.total)}</dd>
+          <dd>{formatPriceOrContact(booking.total)}</dd>
         </div>
       </dl>
       <div className="bsuccess__actions">

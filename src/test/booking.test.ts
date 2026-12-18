@@ -21,6 +21,8 @@ import {
   type BookingInput,
 } from '../lib/booking';
 import { findTreatment } from '../data/services';
+import { formatPriceOrContact, formatShortPriceOrContact } from '../lib/format';
+import { priceRange } from '../lib/catalog';
 import { buildIcs } from '../lib/ics';
 
 // Fixed "now": Wed 16 Dec 2026, 10:00 local time
@@ -137,9 +139,35 @@ describe('booking validation & lifecycle', () => {
     expect(validateBooking(validInput(), NOW)).toEqual({});
   });
 
-  it('reports every invalid field', () => {
+  it('accepts a valid booking without time (flexible time)', () => {
+    expect(validateBooking(validInput({ time: '' }), NOW)).toEqual({});
+    const { booking, errors } = createBooking(validInput({ time: '' }), NOW);
+    expect(errors).toEqual({});
+    expect(booking?.time).toBe('');
+    expect(canCancel(booking!, NOW)).toBe(true);
+    expect(buildIcs(booking!)).toContain('BEGIN:VEVENT');
+  });
+
+  it('reports every invalid required field (time is optional)', () => {
     const e = validateBooking(validInput({ name: '', phone: '123', email: 'x', people: '0', branchId: '', serviceId: '', date: '', time: '' }), NOW);
-    expect(Object.keys(e).sort()).toEqual(['branchId', 'date', 'email', 'name', 'people', 'phone', 'serviceId', 'time'].sort());
+    expect(Object.keys(e).sort()).toEqual(['branchId', 'date', 'email', 'name', 'people', 'phone', 'serviceId'].sort());
+  });
+
+  it('formats zero price as Liên hệ and ignores zero prices in priceRange', () => {
+    expect(formatPriceOrContact(0)).toBe('Liên hệ');
+    expect(formatPriceOrContact(250000)).toBe('250.000đ');
+    expect(formatShortPriceOrContact(0)).toBe('Liên hệ');
+    expect(formatShortPriceOrContact(250000)).toBe('250k');
+    const r = priceRange('cat', [
+      { id: 'a', categoryId: 'cat', name: 'A', duration: 60, price: 0, description: '', image: '' },
+      { id: 'b', categoryId: 'cat', name: 'B', duration: 90, price: 300000, description: '', image: '' },
+    ]);
+    expect(r?.min).toBe(300000);
+    expect(r?.max).toBe(300000);
+    const rAllZero = priceRange('cat', [
+      { id: 'a', categoryId: 'cat', name: 'A', duration: 60, price: 0, description: '', image: '' },
+    ]);
+    expect(rAllZero?.min).toBe(0);
   });
 
   it('rejects past dates, far-future dates and closed times', () => {

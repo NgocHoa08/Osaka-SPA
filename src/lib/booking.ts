@@ -112,8 +112,7 @@ export function validateBooking(
     else if (diff > MAX_DAYS_AHEAD) e.date = `Chỉ nhận đặt lịch trong vòng ${MAX_DAYS_AHEAD} ngày`;
   }
 
-  if (!input.time) e.time = 'Vui lòng chọn giờ';
-  else if (!e.date && !e.branchId && !e.serviceId && !e.people) {
+  if (input.time.trim() && !e.date && !e.branchId && !e.serviceId && !e.people) {
     const slots = getSlots({
       date: input.date,
       branchId: input.branchId,
@@ -122,7 +121,7 @@ export function validateBooking(
       now,
       bookings: existing,
     });
-    const slot = slots.find((s) => s.time === input.time);
+    const slot = slots.find((s) => s.time === input.time.trim());
     if (!slot) e.time = 'Giờ không hợp lệ';
     else if (!slot.available) e.time = slot.reason ?? 'Khung giờ này đã kín';
   }
@@ -157,7 +156,7 @@ export interface SlotQuery {
  * boundaries, we evaluate it at `start` and at every booking start falling inside the window.
  */
 export function peakOccupancy(bookings: Booking[], start: number, end: number): number {
-  const active = bookings.filter((b) => b.status !== 'cancelled');
+  const active = bookings.filter((b) => b.status !== 'cancelled' && Boolean(b.time?.trim()));
   const points = new Set<number>([start]);
   for (const b of active) {
     const bs = timeToMinutes(b.time);
@@ -284,7 +283,7 @@ export function createBooking(input: BookingInput, now: Date = new Date()): { bo
 /** Minutes from `now` until the appointment starts (negative if already started). */
 export function minutesUntil(b: Pick<Booking, 'date' | 'time'>, now: Date = new Date()): number {
   const start = parseIsoDate(b.date);
-  start.setMinutes(timeToMinutes(b.time));
+  start.setMinutes(timeToMinutes(b.time?.trim() || CLOSE_TIME));
   return Math.round((start.getTime() - now.getTime()) / 60_000);
 }
 

@@ -609,16 +609,18 @@ public class EmailService(
         var branchName = b.Branch?.Name ?? b.BranchId;
         var treatmentName = b.Treatment?.Name ?? b.ServiceId;
         var dateVn = FormatDateVn(b.Date);
-        var totalVn = FormatVnd(b.Total);
+        var totalVn = b.Total > 0 ? FormatVnd(b.Total) : "Liên hệ";
+        var timeDisplay = string.IsNullOrWhiteSpace(b.Time) ? "Linh hoạt" : b.Time;
+        var whenShort = string.IsNullOrWhiteSpace(b.Time) ? dateVn : $"{b.Time} {dateVn}";
 
-        var subject = $"[Đơn mới {b.Id}] {b.Name} – {branchName} ({b.Time} {dateVn})";
+        var subject = $"[Đơn mới {b.Id}] {b.Name} – {branchName} ({whenShort})";
         var body = $"""
             <p style="margin:0 0 12px;color:#333;">Hệ thống vừa tiếp nhận một đơn đặt lịch mới tại <strong>{H(branchName)}</strong>:</p>
             {OrderTableHtml(b, branchName, treatmentName, dateVn, totalVn, includeCustomer: true)}
             <p style="margin:14px 0 0;color:#555;font-size:13px;">Vui lòng đăng nhập trang quản trị để xác nhận đơn và gửi email xác nhận cho khách hàng.</p>
             """;
         var html = WrapLayout("Thông báo đơn đặt lịch mới", $"Mã đơn: {b.Id}", body, $"{s.SiteUrl}/admin", "Mở trang quản trị xử lý đơn");
-        var text = $"Don dat lich moi {b.Id} - Khach: {b.Name} ({b.Phone}) - Co so: {branchName} - Dich vu: {treatmentName} - Gio: {b.Time} {dateVn} - Tam tinh: {totalVn}. Quan tri: {s.SiteUrl}/admin";
+        var text = $"Don dat lich moi {b.Id} - Khach: {b.Name} ({b.Phone}) - Co so: {branchName} - Dich vu: {treatmentName} - Gio: {timeDisplay} {dateVn} - Tam tinh: {totalVn}. Quan tri: {s.SiteUrl}/admin";
         return (subject, html, text);
     }
 
@@ -629,13 +631,15 @@ public class EmailService(
         var branchPhone = b.Branch?.Phone ?? "0912 110 729";
         var treatmentName = b.Treatment?.Name ?? b.ServiceId;
         var dateVn = FormatDateVn(b.Date);
-        var totalVn = FormatVnd(b.Total);
+        var totalVn = b.Total > 0 ? FormatVnd(b.Total) : "Liên hệ";
+        var timeDisplay = string.IsNullOrWhiteSpace(b.Time) ? "Linh hoạt" : b.Time;
+        var whenShort = string.IsNullOrWhiteSpace(b.Time) ? dateVn : $"{b.Time} {dateVn}";
         var lookupUrl = $"{s.SiteUrl}/lich-hen?q={Uri.EscapeDataString(b.Id)}";
 
         var (subject, heading, subheading, intro, footerNote) = stage switch
         {
             "confirmed" => (
-                $"[Osaka Spa] Xác nhận lịch hẹn {b.Id} ({b.Time} {dateVn})",
+                $"[Osaka Spa] Xác nhận lịch hẹn {b.Id} ({whenShort})",
                 "Lịch hẹn đã được xác nhận",
                 $"Mã lịch hẹn: {b.Id}",
                 $"Xin chào <strong>{H(b.Name)}</strong>, Osaka Spa trân trọng xác nhận lịch hẹn của Quý khách tại <strong>{H(branchName)}</strong>. Đội ngũ kỹ thuật viên đã sẵn sàng đón tiếp Quý khách.",
@@ -664,7 +668,7 @@ public class EmailService(
             """;
 
         var html = WrapLayout(heading, subheading, body, lookupUrl, "Tra cứu lịch hẹn trực tuyến");
-        var text = $"{heading} ({b.Id}) - Co so: {branchName} ({branchAddress}) - Dich vu: {treatmentName} - Thoi gian: {b.Time} {dateVn} - So khach: {b.People} - Tam tinh: {totalVn}. Tra cuu: {lookupUrl}";
+        var text = $"{heading} ({b.Id}) - Co so: {branchName} ({branchAddress}) - Dich vu: {treatmentName} - Thoi gian: {timeDisplay} {dateVn} - So khach: {b.People} - Tam tinh: {totalVn}. Tra cuu: {lookupUrl}";
         return (subject, html, text);
     }
 
@@ -687,7 +691,8 @@ public class EmailService(
         rows.Add(("Mã lịch hẹn", $"<strong>{H(b.Id)}</strong>"));
         rows.Add(("Cơ sở", string.IsNullOrWhiteSpace(branchAddress) ? H(branchName) : $"{H(branchName)}<br/><span style=\"font-size:12px;color:#666;\">{H(branchAddress)}</span>"));
         rows.Add(("Dịch vụ", $"{H(treatmentName)} ({b.Duration} phút)"));
-        rows.Add(("Thời gian hẹn", $"<strong>{H(b.Time)} – {H(dateVn)}</strong>"));
+        var timeLabel = string.IsNullOrWhiteSpace(b.Time) ? "Linh hoạt (spa liên hệ xác nhận giờ)" : b.Time;
+        rows.Add(("Thời gian hẹn", $"<strong>{H(timeLabel)} – {H(dateVn)}</strong>"));
         rows.Add(("Số lượng khách", $"{b.People} người"));
         rows.Add(("Tạm tính", $"<strong style=\"color:#6e0008;\">{H(totalVn)}</strong>"));
         if (!string.IsNullOrWhiteSpace(b.Note)) rows.Add(("Ghi chú", H(b.Note)));

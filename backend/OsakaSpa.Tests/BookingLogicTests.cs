@@ -124,7 +124,17 @@ public class BookingLogicTests
         Assert.Contains("branchId", errs.Keys);
         Assert.Contains("serviceId", errs.Keys);
         Assert.Contains("date", errs.Keys);
-        Assert.Contains("time", errs.Keys);
+        Assert.DoesNotContain("time", errs.Keys);
+    }
+
+    [Fact]
+    public void ValidateBooking_AcceptsFlexibleBookingWithoutTime()
+    {
+        var req = new CreateBookingRequest("Nguyễn Thị Hoa", "0912 110 729", "hoa@osaka.vn", 2, "phu-do", "tl-co-vai-gay-nu", "2026-12-17", "", null);
+        var errs = BookingLogic.ValidateBooking(req, PhuDo, NeckFemale, Now, []);
+        Assert.Empty(errs);
+        Assert.Equal(0, BookingLogic.PeakOccupancy([Mk(time: "", date: "2026-12-17", people: 2)], 600, 660));
+        Assert.True(BookingLogic.CanCancel(Mk(time: "", date: "2026-12-17"), Now));
     }
 
     [Fact]

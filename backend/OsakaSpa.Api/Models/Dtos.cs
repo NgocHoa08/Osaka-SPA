@@ -181,7 +181,7 @@ public record CreateBookingRequest(
     string BranchId,
     string ServiceId,
     string Date,
-    string Time,
+    string? Time,
     string? Note
 );
 

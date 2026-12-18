@@ -89,7 +89,10 @@ public static partial class BookingLogic
     /// </summary>
     public static int PeakOccupancy(IEnumerable<BookingEntity> sameDayBranchBookings, int start, int end)
     {
-        var active = sameDayBranchBookings.Where(b => !string.Equals(b.Status, "cancelled", StringComparison.OrdinalIgnoreCase)).ToList();
+        var active = sameDayBranchBookings
+            .Where(b => !string.Equals(b.Status, "cancelled", StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(b.Time))
+            .ToList();
         var points = new HashSet<int> { start };
         foreach (var b in active)
         {
@@ -212,12 +215,11 @@ public static partial class BookingLogic
             else if (diff > MaxDaysAhead) e["date"] = $"Chỉ nhận đặt lịch trong vòng {MaxDaysAhead} ngày";
         }
 
-        if (string.IsNullOrWhiteSpace(req.Time))
-            e["time"] = "Vui lòng chọn giờ";
-        else if (!e.ContainsKey("date") && !e.ContainsKey("branchId") && !e.ContainsKey("serviceId") && !e.ContainsKey("people"))
+        var timeClean = (req.Time ?? "").Trim();
+        if (timeClean.Length > 0 && !e.ContainsKey("date") && !e.ContainsKey("branchId") && !e.ContainsKey("serviceId") && !e.ContainsKey("people"))
         {
             var slots = GetSlots(req.Date, branch!.Capacity, treatment!.Duration, req.People, nowLocal, sameDayBranchBookings);
-            var slot = slots.FirstOrDefault(s => s.Time == req.Time);
+            var slot = slots.FirstOrDefault(s => s.Time == timeClean);
             if (slot is null) e["time"] = "Giờ không hợp lệ";
             else if (!slot.Available) e["time"] = slot.Reason ?? "Khung giờ này đã kín";
         }
@@ -228,10 +230,11 @@ public static partial class BookingLogic
         return e;
     }
 
-    public static int MinutesUntil(string dateIso, string timeHhmm, DateTime nowLocal)
+    public static int MinutesUntil(string dateIso, string? timeHhmm, DateTime nowLocal)
     {
         if (!TryParseIsoDate(dateIso, out var d)) return -1;
-        var mins = TimeToMinutes(timeHhmm);
+        var effectiveTime = string.IsNullOrWhiteSpace(timeHhmm) ? CloseTime : timeHhmm.Trim();
+        var mins = TimeToMinutes(effectiveTime);
         var start = d.ToDateTime(TimeOnly.MinValue).AddMinutes(mins);
         return (int)Math.Round((start - nowLocal).TotalMinutes, MidpointRounding.AwayFromZero);
     }
@@ -282,7 +285,8 @@ public static partial class BookingLogic
             var cols = new object?[]
             {
                 b.Id, b.Name, b.Phone, b.Email, b.People, tName ?? b.ServiceId, bName ?? b.BranchId,
-                b.Date, b.Time, b.Total, stLabel ?? b.Status, b.Note
+                b.Date, string.IsNullOrWhiteSpace(b.Time) ? "Linh hoạt" : b.Time,
+                b.Total > 0 ? b.Total : "Liên hệ", stLabel ?? b.Status, b.Note
             };
             sb.AppendLine(string.Join(',', cols.Select(Q)));
         }

@@ -37,7 +37,13 @@ export default function ServicesPage() {
                         {r.count} liệu trình · {r.minDur}–{r.maxDur} phút
                       </span>
                       <span>
-                        Từ <strong>{formatVnd(r.min)}</strong>
+                        {r.min > 0 ? (
+                          <>
+                            Từ <strong>{formatVnd(r.min)}</strong>
+                          </>
+                        ) : (
+                          <strong>Liên hệ</strong>
+                        )}
                       </span>
                     </div>
                   )}
