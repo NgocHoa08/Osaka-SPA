@@ -11,11 +11,19 @@ import {
 } from '../../context/CatalogContext';
 import { activePromotions } from '../../data/content';
 import { api, ApiError } from '../../lib/api';
+import { priceRange } from '../../lib/catalog';
 import { formatDateVn, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
 import { MediaPicker } from './MediaLibrary';
 
 export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
+
+/** Accepts "250000", "250.000", "250,000", "250 000" -> integer 250000 (or NaN if invalid). */
+function parseVndInput(raw: string): number {
+  const digits = raw.replace(/[.,\sđ₫]/gi, '').trim();
+  if (!digits || !/^\d+$/.test(digits)) return Number.NaN;
+  return Number.parseInt(digits, 10);
+}
 
 interface WebsiteContentManagerProps {
   onAuthError: (err: unknown) => boolean;
@@ -45,6 +53,9 @@ export function WebsiteContentManager({
   // ================= 1. Treatments & Service Categories =================
   const [treatCatFilter, setTreatCatFilter] = useState<string>('all');
   const [treatSearch, setTreatSearch] = useState('');
+  const [inlinePriceId, setInlinePriceId] = useState<string | null>(null);
+  const [inlinePriceVal, setInlinePriceVal] = useState('');
+  const [savingInlineId, setSavingInlineId] = useState<string | null>(null);
   const [treatModal, setTreatModal] = useState<{
     mode: 'create' | 'edit';
     id?: string;
@@ -238,14 +249,24 @@ export function WebsiteContentManager({
   const onSaveTreatment = async (e: FormEvent) => {
     e.preventDefault();
     if (!treatModal) return;
+    const parsedPrice = parseVndInput(treatModal.price);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 50_000_000) {
+      setModalErr('Giá bán không hợp lệ (nhập số VNĐ từ 0 đến 50.000.000, VD: 250000 hoặc 250.000).');
+      return;
+    }
+    const parsedDuration = Number.parseInt(treatModal.duration, 10);
+    if (!Number.isFinite(parsedDuration) || parsedDuration < 10 || parsedDuration > 360) {
+      setModalErr('Thời lượng phải từ 10 đến 360 phút.');
+      return;
+    }
     setBusy(true);
     setModalErr('');
     try {
       const payload = {
         categoryId: treatModal.categoryId,
         name: treatModal.name.trim(),
-        duration: Number(treatModal.duration) || 60,
-        price: Number(treatModal.price) || 0,
+        duration: parsedDuration,
+        price: parsedPrice,
         gender: treatModal.gender || null,
         description: treatModal.description.trim(),
         image: treatModal.image.trim() || img.svcTherapy,
@@ -253,17 +274,52 @@ export function WebsiteContentManager({
       };
       if (treatModal.mode === 'create') {
         const created = await api.adminCreateTreatment(payload);
-        toast(`Đã thêm liệu trình "${created.name}"`);
+        toast(`Đã thêm liệu trình "${created.name}" (${formatVnd(created.price)})`);
       } else if (treatModal.id) {
         const updated = await api.adminUpdateTreatment(treatModal.id, payload);
-        toast(`Đã cập nhật "${updated.name}" (${formatVnd(updated.price)})`);
+        toast(`Đã cập nhật giá "${updated.name}": ${formatVnd(updated.price)}`);
       }
       await reloadCatalog();
       setTreatModal(null);
     } catch (err) {
-      if (!onAuthError(err)) setModalErr(err instanceof ApiError ? err.message : 'Không thể lưu liệu trình.');
+      if (!onAuthError(err)) {
+        const msg = err instanceof ApiError ? err.message : 'Không thể lưu liệu trình.';
+        setModalErr(msg);
+        toast(msg, 'error');
+      }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onSaveInlinePrice = async (t: Treatment) => {
+    const parsedPrice = parseVndInput(inlinePriceVal);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0 || parsedPrice > 50_000_000) {
+      toast('Giá bán không hợp lệ (VD: 250000 hoặc 250.000).', 'error');
+      return;
+    }
+    setSavingInlineId(t.id);
+    try {
+      const updated = await api.adminUpdateTreatment(t.id, {
+        categoryId: t.categoryId,
+        name: t.name,
+        duration: t.duration,
+        price: parsedPrice,
+        gender: t.gender ?? null,
+        description: t.description,
+        image: t.image,
+        imagePos: t.imagePos ?? null,
+        popular: Boolean(t.popular),
+      });
+      await reloadCatalog();
+      setInlinePriceId(null);
+      toast(`Đã đổi giá "${updated.name}" thành ${formatVnd(updated.price)}`);
+    } catch (err) {
+      if (!onAuthError(err)) {
+        toast(err instanceof ApiError ? err.message : 'Không thể cập nhật giá dịch vụ.', 'error');
+      }
+    } finally {
+      setSavingInlineId(null);
     }
   };
 
@@ -574,56 +630,16 @@ export function WebsiteContentManager({
       {/* ================= SUB-TAB 1: SERVICES & PRICING ================= */}
       {subTab === 'pricing' && (
         <div className="cms-stack">
-          <div className="art-card">
-            <h3 className="art-card__title">Danh mục dịch vụ chính ({services.length})</h3>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Danh mục</th>
-                    <th>Tên tab</th>
-                    <th>Mô tả ngắn</th>
-                    <th>Nổi bật</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {services.map((s) => (
-                    <tr key={s.slug}>
-                      <td>
-                        <div className="art-row-cell">
-                          <img src={s.cardImage} alt="" className="art-row-thumb" />
-                          <div>
-                            <strong>{s.name}</strong>
-                            <br />
-                            <small style={{ opacity: 0.72 }}>/dich-vu/{s.slug}</small>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{s.tabLabel}</td>
-                      <td style={{ maxWidth: 320 }}>{s.shortDesc}</td>
-                      <td>
-                        <span className={`status ${s.featured ? 'status--confirmed' : 'status--pending'}`}>
-                          {s.featured ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
-                        </span>
-                      </td>
-                      <td>
-                        <button type="button" className="btn btn--outline" onClick={() => openEditService(s)}>
-                          Sửa danh mục
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="art-card">
+          <div className="art-card" id="cms-pricing-table">
             <div className="admin-config__head" style={{ marginBottom: 14 }}>
-              <h3 className="art-card__title" style={{ margin: 0 }}>
-                Bảng giá liệu trình ({filteredTreatments.length})
-              </h3>
+              <div>
+                <h3 className="art-card__title" style={{ margin: 0 }}>
+                  Bảng giá liệu trình ({filteredTreatments.length})
+                </h3>
+                <small style={{ color: '#64748b' }}>
+                  Bấm trực tiếp vào giá tiền để sửa nhanh tại chỗ, hoặc bấm <strong>Sửa</strong> để chỉnh đầy đủ tên, thời lượng, ảnh và mô tả.
+                </small>
+              </div>
               <Button arrow={false} onClick={openCreateTreatment}>
                 + Thêm liệu trình
               </Button>
@@ -636,7 +652,7 @@ export function WebsiteContentManager({
                   value={treatCatFilter}
                   onChange={(e) => setTreatCatFilter(e.target.value)}
                 >
-                  <option value="all">Tất cả danh mục</option>
+                  <option value="all">Tất cả danh mục ({treatments.length})</option>
                   {services.map((s) => (
                     <option key={s.slug} value={s.slug}>
                       {s.name}
@@ -659,41 +675,168 @@ export function WebsiteContentManager({
                     <th>Liệu trình</th>
                     <th>Danh mục</th>
                     <th>Thời lượng</th>
-                    <th>Giá bán</th>
+                    <th>Giá bán (bấm để sửa nhanh)</th>
                     <th>Đối tượng</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTreatments.map((t) => (
-                    <tr key={t.id}>
-                      <td>
-                        <div className="art-row-cell">
-                          <img src={t.image} alt="" className="art-row-thumb" />
-                          <div>
-                            <strong>{t.name}</strong>
-                            {t.popular && <span className="self-tag">Nổi bật</span>}
-                            <br />
-                            <small style={{ opacity: 0.72 }}>{t.description.slice(0, 72)}</small>
+                  {filteredTreatments.map((t) => {
+                    const editingInline = inlinePriceId === t.id;
+                    const savingInline = savingInlineId === t.id;
+                    return (
+                      <tr key={t.id}>
+                        <td>
+                          <div className="art-row-cell">
+                            <img src={t.image} alt="" className="art-row-thumb" />
+                            <div>
+                              <strong>{t.name}</strong>
+                              {t.popular && <span className="self-tag">Nổi bật</span>}
+                              <br />
+                              <small style={{ opacity: 0.72 }}>{t.description.slice(0, 72)}</small>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td>{services.find((s) => s.slug === t.categoryId)?.tabLabel ?? t.categoryId}</td>
-                      <td>{t.duration} phút</td>
-                      <td style={{ color: 'var(--c-gold)', fontWeight: 700 }}>{formatVnd(t.price)}</td>
-                      <td>{t.gender === 'nam' ? 'Nam' : t.gender === 'nu' ? 'Nữ' : 'Tất cả'}</td>
-                      <td>
-                        <div className="table-actions">
-                          <button type="button" className="btn btn--gold" onClick={() => openEditTreatment(t)}>
-                            Sửa
-                          </button>
-                          <button type="button" className="btn btn--outline" onClick={() => onDeleteTreatment(t)}>
-                            Xóa
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>{services.find((s) => s.slug === t.categoryId)?.tabLabel ?? t.categoryId}</td>
+                        <td>{t.duration} phút</td>
+                        <td>
+                          {editingInline ? (
+                            <div className="inline-price">
+                              <input
+                                className="input inline-price__input"
+                                inputMode="numeric"
+                                aria-label={`Giá mới cho ${t.name}`}
+                                value={inlinePriceVal}
+                                onChange={(e) => setInlinePriceVal(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    void onSaveInlinePrice(t);
+                                  } else if (e.key === 'Escape') {
+                                    setInlinePriceId(null);
+                                  }
+                                }}
+                                autoFocus
+                              />
+                              <button
+                                type="button"
+                                className="btn btn--gold"
+                                disabled={savingInline}
+                                onClick={() => void onSaveInlinePrice(t)}
+                              >
+                                {savingInline ? '...' : 'Lưu'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn--outline"
+                                disabled={savingInline}
+                                onClick={() => setInlinePriceId(null)}
+                                aria-label="Hủy sửa giá"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="inline-price__trigger"
+                              title="Bấm để sửa nhanh giá dịch vụ này"
+                              onClick={() => {
+                                setInlinePriceId(t.id);
+                                setInlinePriceVal(String(t.price));
+                              }}
+                            >
+                              <strong>{formatVnd(t.price)}</strong>
+                              <span className="inline-price__hint">Sửa giá</span>
+                            </button>
+                          )}
+                        </td>
+                        <td>{t.gender === 'nam' ? 'Nam' : t.gender === 'nu' ? 'Nữ' : 'Tất cả'}</td>
+                        <td>
+                          <div className="table-actions">
+                            <button type="button" className="btn btn--gold" onClick={() => openEditTreatment(t)}>
+                              Sửa
+                            </button>
+                            <button type="button" className="btn btn--outline" onClick={() => onDeleteTreatment(t)}>
+                              Xóa
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="art-card">
+            <h3 className="art-card__title">Danh mục dịch vụ chính ({services.length})</h3>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Danh mục</th>
+                    <th>Khoảng giá hiện tại</th>
+                    <th>Mô tả ngắn</th>
+                    <th>Nổi bật</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {services.map((s) => {
+                    const r = priceRange(s.slug, treatments);
+                    return (
+                      <tr key={s.slug}>
+                        <td>
+                          <div className="art-row-cell">
+                            <img src={s.cardImage} alt="" className="art-row-thumb" />
+                            <div>
+                              <strong>{s.name}</strong>
+                              <br />
+                              <small style={{ opacity: 0.72 }}>/dich-vu/{s.slug}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          {r ? (
+                            <>
+                              <strong style={{ color: 'var(--c-gold)' }}>
+                                {r.min === r.max ? formatVnd(r.min) : `${formatVnd(r.min)} – ${formatVnd(r.max)}`}
+                              </strong>
+                              <br />
+                              <small style={{ opacity: 0.72 }}>{r.count} liệu trình</small>
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td style={{ maxWidth: 300 }}>{s.shortDesc}</td>
+                        <td>
+                          <span className={`status ${s.featured ? 'status--confirmed' : 'status--pending'}`}>
+                            {s.featured ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="table-actions">
+                            <button
+                              type="button"
+                              className="btn btn--gold"
+                              onClick={() => {
+                                setTreatCatFilter(s.slug);
+                                document.getElementById('cms-pricing-table')?.scrollIntoView({ behavior: 'smooth' });
+                              }}
+                            >
+                              Sửa giá ({r?.count ?? 0})
+                            </button>
+                            <button type="button" className="btn btn--outline" onClick={() => openEditService(s)}>
+                              Sửa danh mục
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1223,6 +1366,7 @@ export function WebsiteContentManager({
             </h2>
             <form className="bform" onSubmit={onSaveTreatment}>
               <div className="bform__field">
+                <span className="bform__label">Danh mục dịch vụ</span>
                 <select
                   className="bform__input"
                   aria-label="Danh mục liệu trình"
@@ -1237,9 +1381,10 @@ export function WebsiteContentManager({
                 </select>
               </div>
               <div className="bform__field">
+                <span className="bform__label">Tên liệu trình*</span>
                 <input
                   className="bform__input"
-                  placeholder="Tên liệu trình (VD: Massage body đá nóng 90 phút)*"
+                  placeholder="VD: Massage body đá nóng 90 phút"
                   aria-label="Tên liệu trình"
                   value={treatModal.name}
                   onChange={(e) => setTreatModal({ ...treatModal, name: e.target.value })}
@@ -1248,12 +1393,17 @@ export function WebsiteContentManager({
               </div>
               <div className="bform__row">
                 <div className="bform__field">
+                  <span className="bform__label">
+                    Giá bán (VNĐ)*{' '}
+                    {Number.isFinite(parseVndInput(treatModal.price)) && (
+                      <em className="bform__hint-gold">= {formatVnd(parseVndInput(treatModal.price))}</em>
+                    )}
+                  </span>
                   <input
                     className="bform__input"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    placeholder="Giá (VNĐ)*"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="VD: 250000 hoặc 250.000"
                     aria-label="Giá liệu trình"
                     value={treatModal.price}
                     onChange={(e) => setTreatModal({ ...treatModal, price: e.target.value })}
@@ -1261,12 +1411,13 @@ export function WebsiteContentManager({
                   />
                 </div>
                 <div className="bform__field">
+                  <span className="bform__label">Thời lượng (phút)*</span>
                   <input
                     className="bform__input"
                     type="number"
                     min={10}
                     max={360}
-                    placeholder="Thời lượng (phút)*"
+                    placeholder="VD: 60"
                     aria-label="Thời lượng liệu trình"
                     value={treatModal.duration}
                     onChange={(e) => setTreatModal({ ...treatModal, duration: e.target.value })}
@@ -1275,6 +1426,7 @@ export function WebsiteContentManager({
                 </div>
               </div>
               <div className="bform__field">
+                <span className="bform__label">Đối tượng áp dụng</span>
                 <select
                   className="bform__input"
                   aria-label="Đối tượng"
@@ -1287,6 +1439,7 @@ export function WebsiteContentManager({
                 </select>
               </div>
               <div className="bform__field">
+                <span className="bform__label">Mô tả ngắn</span>
                 <textarea
                   className="bform__input art-textarea"
                   rows={3}

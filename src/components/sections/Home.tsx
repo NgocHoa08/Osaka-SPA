@@ -6,7 +6,7 @@ import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import { activePromotions, daysLeft, reasons, type Promotion } from '../../data/content';
 import { useCarousel, useResponsiveCount } from '../../hooks';
-import { formatDateVn } from '../../lib/format';
+import { formatDateVn, formatVnd } from '../../lib/format';
 import { ArticleRow, PromoCard, ServiceCard, TreatmentItem } from '../cards';
 import { Arrow, Button, Dots, Modal, Reveal, SectionTitle } from '../ui';
 import { Stats } from './Shared';
@@ -43,12 +43,22 @@ const slides: Slide[] = [
 ];
 
 export function HeroCarousel() {
-  const car = useCarousel({ count: slides.length, perView: 1, autoplay: 5500 });
+  const { treatmentsOf } = useCatalog();
+  const liveSlides = useMemo<Slide[]>(() => {
+    const therapy = treatmentsOf('massage-tri-lieu');
+    const minTherapyPrice = therapy.length ? Math.min(...therapy.map((t) => t.price)) : 250000;
+    return slides.map((s) =>
+      s.kind === 'composed' && s.to === '/dich-vu/massage-tri-lieu'
+        ? { ...s, text: `Massage cổ, vai, gáy, chân chuyên sâu – chỉ từ ${formatVnd(minTherapyPrice)}.` }
+        : s,
+    );
+  }, [treatmentsOf]);
+  const car = useCarousel({ count: liveSlides.length, perView: 1, autoplay: 5500 });
   return (
     <section className="hero" aria-roledescription="carousel" aria-label="Banner" {...car.swipe} tabIndex={0}>
       <div className="hero__track" style={{ transform: `translateX(${-car.index * 100}%)` }}>
-        {slides.map((s, i) => (
-          <div key={i} className="hero__slide" aria-hidden={i !== car.index} role="group" aria-label={`${i + 1} / ${slides.length}`}>
+        {liveSlides.map((s, i) => (
+          <div key={i} className="hero__slide" aria-hidden={i !== car.index} role="group" aria-label={`${i + 1} / ${liveSlides.length}`}>
             {s.kind === 'image' ? (
               s.to ? (
                 <Link to={s.to} tabIndex={i === car.index ? 0 : -1} draggable={false}>
@@ -74,7 +84,7 @@ export function HeroCarousel() {
           </div>
         ))}
       </div>
-      <Dots className="hero__dots" count={slides.length} active={car.index} onSelect={car.goTo} />
+      <Dots className="hero__dots" count={liveSlides.length} active={car.index} onSelect={car.goTo} />
     </section>
   );
 }

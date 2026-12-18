@@ -650,6 +650,19 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
         Assert.Equal(HttpStatusCode.OK, trPut.StatusCode);
         Assert.Equal(490_000, (await trPut.Content.ReadFromJsonAsync<TreatmentDto>())!.Price);
 
+        // Verify exact frontend JSON shape (omitting optional id and imagePos fields)
+        using (var rawReq = new HttpRequestMessage(HttpMethod.Put, $"/api/admin/treatments/{tr.Id}"))
+        {
+            rawReq.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", super.Token);
+            rawReq.Content = new StringContent(
+                """{"categoryId":"massage-tri-lieu","name":"Trị liệu thảo dược VIP","duration":90,"price":520000,"gender":null,"description":"Giá mới","image":"/assets/figma/3ec53f93585a4540.png","popular":true}""",
+                System.Text.Encoding.UTF8,
+                "application/json");
+            var rawRes = await _client.SendAsync(rawReq);
+            Assert.Equal(HttpStatusCode.OK, rawRes.StatusCode);
+            Assert.Equal(520_000, (await rawRes.Content.ReadFromJsonAsync<TreatmentDto>())!.Price);
+        }
+
         Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/treatments/{tr.Id}", super.Token))).StatusCode);
 
         // 2. Promotion CRUD

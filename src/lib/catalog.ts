@@ -27,8 +27,8 @@ export function filterTreatments(
 }
 
 /** Lowest/highest price and duration range of a service category. */
-export function priceRange(slug: string) {
-  const list = treatmentsOf(slug);
+export function priceRange(slug: string, source?: Treatment[]) {
+  const list = source ? source.filter((t) => t.categoryId === slug) : treatmentsOf(slug);
   if (!list.length) return null;
   return {
     min: Math.min(...list.map((t) => t.price)),

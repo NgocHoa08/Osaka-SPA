@@ -328,7 +328,7 @@ const qs = (params: Record<string, string | number | undefined>) => {
 export const api = {
   health: () => request<{ status: string; database: string; time: string }>('/api/health'),
 
-  getCatalog: (signal?: AbortSignal) => request<CatalogData>('/api/catalog', { signal }),
+  getCatalog: (signal?: AbortSignal) => request<CatalogData>('/api/catalog', { signal, cache: 'no-store' }),
 
   search: (q: string, signal?: AbortSignal) =>
     request<SearchResponse>(`/api/search${qs({ q })}`, { signal }),

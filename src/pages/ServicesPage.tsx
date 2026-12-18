@@ -14,7 +14,7 @@ import './pages.css';
 export default function ServicesPage() {
   useDocumentTitle('Dịch vụ');
   const { openBooking } = useUI();
-  const { services, treatmentsOf } = useCatalog();
+  const { services, treatments, treatmentsOf } = useCatalog();
   return (
     <>
       <PageHero
@@ -27,7 +27,7 @@ export default function ServicesPage() {
         <div className="container">
           <div className="svc-list">
             {services.map((s, i) => {
-              const r = priceRange(s.slug);
+              const r = priceRange(s.slug, treatments);
               return (
                 <Reveal key={s.slug} className="svc-list__item" delay={(i % 3) * 90}>
                   <ServiceCard service={s} />

@@ -21,8 +21,9 @@ public static class CatalogEndpoints
                 : Results.Problem("Cannot connect to database", statusCode: 503);
         });
 
-        api.MapGet("/catalog", async (OsakaDbContext db, CancellationToken ct) =>
+        api.MapGet("/catalog", async (HttpContext http, OsakaDbContext db, CancellationToken ct) =>
         {
+            http.Response.Headers.CacheControl = "no-store";
             var branches = await db.Branches.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var services = await db.ServiceCategories.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var treatments = await db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);

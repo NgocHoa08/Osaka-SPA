@@ -1381,6 +1381,64 @@
   color: var(--adm-muted);
 }
 
+/* Inline quick price editor in Admin Treatments table */
+.inline-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-price__input {
+  width: 118px;
+  min-width: 0 !important;
+  height: 32px !important;
+  padding: 0 8px !important;
+  font-size: 13.5px !important;
+  font-weight: 700;
+}
+
+.inline-price__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px dashed rgba(146, 91, 6, 0.35);
+  background: #fef9ec;
+  color: #925b06;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.inline-price__trigger:hover {
+  border-color: var(--adm-brand);
+  background: #fdf2f3;
+  color: var(--adm-brand);
+}
+
+.inline-price__hint {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+/* Clear field labels inside dark luxury modals */
+.bform__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(254, 236, 204, 0.92);
+  text-align: left;
+}
+
+.bform__hint-gold {
+  font-style: normal;
+  color: #e8b959;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1240px) {
   .adm-kpi-grid {
