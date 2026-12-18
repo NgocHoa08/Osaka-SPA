@@ -1240,6 +1240,21 @@ export default function AdminPage() {
                         <span>Quản lý admin</span>
                         <span className="adm-badge">{accounts.length}</span>
                       </button>
+                      <ul className="adm-sublist">
+                        <li>
+                          <button
+                            type="button"
+                            className="adm-subitem adm-subitem--lv2"
+                            onClick={() => {
+                              navigate('accounts');
+                              openCreateAccount();
+                            }}
+                          >
+                            <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                            <span>Thêm tài khoản</span>
+                          </button>
+                        </li>
+                      </ul>
                     </li>
                     <li>
                       <button
@@ -1346,21 +1361,24 @@ export default function AdminPage() {
                   <li>
                     <button
                       type="button"
-                      className="adm-subitem"
-                      onClick={() => triggerCmsCreate('cms-pricing', 'treatment')}
-                    >
-                      <span>Thêm mới dịch vụ</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
                       className={`adm-subitem ${section === 'cms-pricing' ? 'is-active' : ''}`}
                       onClick={() => navigate('cms-pricing')}
                     >
                       <span>Danh sách dịch vụ</span>
                       <span className="adm-badge">{treatments.length}</span>
                     </button>
+                    <ul className="adm-sublist">
+                      <li>
+                        <button
+                          type="button"
+                          className="adm-subitem adm-subitem--lv2"
+                          onClick={() => triggerCmsCreate('cms-pricing', 'treatment')}
+                        >
+                          <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                          <span>Thêm mới dịch vụ</span>
+                        </button>
+                      </li>
+                    </ul>
                   </li>
                   <li>
                     <button
@@ -1394,19 +1412,6 @@ export default function AdminPage() {
                 <li>
                   <button
                     type="button"
-                    className={`adm-subitem ${section === 'articles' && articleSubMode === 'create' ? 'is-active' : ''}`}
-                    onClick={() => {
-                      setArticleSubMode('create');
-                      navigate('articles');
-                      setArticleCreateSeq((n) => n + 1);
-                    }}
-                  >
-                    <span>Thêm mới bài viết</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
                     className={`adm-subitem ${section === 'articles' && articleSubMode === 'list' ? 'is-active' : ''}`}
                     onClick={() => {
                       setArticleSubMode('list');
@@ -1417,6 +1422,22 @@ export default function AdminPage() {
                     <span>Danh sách bài viết</span>
                     <span className="adm-badge">{adminArticles.length}</span>
                   </button>
+                  <ul className="adm-sublist">
+                    <li>
+                      <button
+                        type="button"
+                        className={`adm-subitem adm-subitem--lv2 ${section === 'articles' && articleSubMode === 'create' ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setArticleSubMode('create');
+                          navigate('articles');
+                          setArticleCreateSeq((n) => n + 1);
+                        }}
+                      >
+                        <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                        <span>Thêm mới bài viết</span>
+                      </button>
+                    </li>
+                  </ul>
                 </li>
                 <li>
                   <button
@@ -1450,21 +1471,24 @@ export default function AdminPage() {
                   <li>
                     <button
                       type="button"
-                      className="adm-subitem"
-                      onClick={() => triggerCmsCreate('cms-promotions', 'promotion')}
-                    >
-                      <span>Thêm mới ưu đãi</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
                       className={`adm-subitem ${section === 'cms-promotions' ? 'is-active' : ''}`}
                       onClick={() => navigate('cms-promotions')}
                     >
                       <span>Danh sách ưu đãi</span>
                       <span className="adm-badge">{promotions.length}</span>
                     </button>
+                    <ul className="adm-sublist">
+                      <li>
+                        <button
+                          type="button"
+                          className="adm-subitem adm-subitem--lv2"
+                          onClick={() => triggerCmsCreate('cms-promotions', 'promotion')}
+                        >
+                          <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                          <span>Thêm mới ưu đãi</span>
+                        </button>
+                      </li>
+                    </ul>
                   </li>
                   <li>
                     <button
@@ -1475,6 +1499,18 @@ export default function AdminPage() {
                       <span>Đánh giá khách hàng</span>
                       <span className="adm-badge">{testimonials.length}</span>
                     </button>
+                    <ul className="adm-sublist">
+                      <li>
+                        <button
+                          type="button"
+                          className="adm-subitem adm-subitem--lv2"
+                          onClick={() => triggerCmsCreate('cms-testimonials', 'testimonial')}
+                        >
+                          <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                          <span>Thêm mới đánh giá</span>
+                        </button>
+                      </li>
+                    </ul>
                   </li>
                   <li>
                     <button
@@ -1485,6 +1521,18 @@ export default function AdminPage() {
                       <span>Câu hỏi thường gặp</span>
                       <span className="adm-badge">{homeFaqs.length}</span>
                     </button>
+                    <ul className="adm-sublist">
+                      <li>
+                        <button
+                          type="button"
+                          className="adm-subitem adm-subitem--lv2"
+                          onClick={() => triggerCmsCreate('cms-faqs', 'faq')}
+                        >
+                          <span className="adm-lv2-plus" aria-hidden="true">+</span>
+                          <span>Thêm mới câu hỏi</span>
+                        </button>
+                      </li>
+                    </ul>
                   </li>
                 </ul>
               )}

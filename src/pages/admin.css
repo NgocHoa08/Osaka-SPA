@@ -411,21 +411,38 @@
 .adm-group__list {
   list-style: none;
   margin: 6px 0 4px 10px;
-  padding: 2px 0 2px 0;
+  padding: 2px 0;
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.adm-group__list::before {
+.adm-group__list > li {
+  position: relative;
+}
+
+.adm-group__list > li::before {
   content: '';
   position: absolute;
   left: 4px;
-  top: 10px;
-  bottom: 10px;
+  top: -2px;
+  bottom: -2px;
   width: 1px;
   background: #cbd5e1;
+}
+
+.adm-group__list > li:first-child::before {
+  top: 16px;
+}
+
+.adm-group__list > li:last-child::before {
+  bottom: auto;
+  height: 18px;
+}
+
+.adm-group__list > li:only-child::before {
+  display: none;
 }
 
 .adm-subitem {
@@ -472,6 +489,76 @@
   background: var(--adm-gold);
   transform: translateY(-50%) scale(1.25);
   box-shadow: 0 0 0 3px rgba(201, 146, 44, 0.25);
+}
+
+/* Level-2 indented child list (e.g. "+ Thêm mới ..." nested under its parent folder) */
+.adm-sublist {
+  list-style: none;
+  margin: 1px 0 5px 22px;
+  padding: 2px 0 0 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.adm-sublist::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 13px;
+  width: 1px;
+  background: #cbd5e1;
+}
+
+.adm-subitem--lv2 {
+  padding: 5px 10px 5px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.adm-subitem--lv2::before {
+  left: -14px;
+  top: 50%;
+  width: 11px;
+  height: 1px;
+  border-radius: 0;
+  background: #cbd5e1;
+  transform: translateY(-50%);
+  box-shadow: none;
+}
+
+.adm-subitem--lv2:hover::before,
+.adm-subitem--lv2.is-active::before {
+  background: var(--adm-brand);
+  transform: translateY(-50%);
+  box-shadow: none;
+}
+
+.adm-lv2-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: var(--adm-brand);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.adm-subitem--lv2:hover .adm-lv2-plus,
+.adm-subitem--lv2.is-active .adm-lv2-plus {
+  background: var(--adm-brand);
+  color: #ffffff;
 }
 
 .adm-subitem__badges {
