@@ -673,6 +673,7 @@
   width: 1px;
   height: calc(100% - 4px);
   object-fit: fill;
+  pointer-events: none;
 }
 
 .timeline__row {
@@ -682,15 +683,44 @@
 
 .timeline__dot {
   position: absolute;
-  left: 0;
-  top: 57px;
-  width: 16.8px;
-  height: 16.8px;
-  transition: transform 0.3s;
+  left: -8px;
+  top: 49px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32.8px;
+  height: 32.8px;
+  padding: 8px;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
-.timeline__row.is-active .timeline__dot {
+.timeline__dot img {
+  width: 16.8px;
+  height: 16.8px;
+  pointer-events: none;
+  transition:
+    transform 0.25s,
+    filter 0.25s;
+}
+
+.timeline__dot:hover img,
+.timeline__row:has(.tl-card:hover) .timeline__dot img {
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 6px rgba(232, 185, 89, 0.55));
+}
+
+.timeline__row.is-active .timeline__dot img {
   transform: scale(1.1);
+}
+
+.timeline__row.is-active .timeline__dot:hover img {
+  transform: scale(1.2);
+}
+
+.timeline__row:has(.timeline__dot:hover) .tl-card {
+  background: rgba(232, 185, 89, 0.06);
 }
 
 .tl-card {

@@ -4,7 +4,6 @@ import { icon, img } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import type { ServiceLanding } from '../../data/services';
-import { site } from '../../data/site';
 import { useCarousel, useResponsiveCount } from '../../hooks';
 import { BookingForm } from '../booking/BookingForm';
 import { PackageCard, ServiceCard } from '../cards';
@@ -253,7 +252,8 @@ export function LandingReviewsFaq({ service }: { service: ServiceLanding }) {
 
 /* ================= Branch system + booking ================= */
 export function LandingBooking({ service }: { service: ServiceLanding }) {
-  const { branches, treatmentsOf } = useCatalog();
+  const { branches, treatmentsOf, siteConfig } = useCatalog();
+  const siteInfo = siteConfig.site;
   const [branchId, setBranchId] = useState(branches[1]?.id ?? branches[0]?.id ?? '');
   const prefill = useMemo(() => ({ serviceId: treatmentsOf(service.slug)[0]?.id }), [service.slug, treatmentsOf]);
   return (
@@ -262,9 +262,9 @@ export function LandingBooking({ service }: { service: ServiceLanding }) {
         <div className="lbook__left">
           <SectionTitle>hệ thống cơ sở</SectionTitle>
           <p className="lbook__info">
-            <b>Email:</b> <a href={`mailto:${site.email}`}>{site.email}</a>
+            <b>Email:</b> <a href={`mailto:${siteInfo.email}`}>{siteInfo.email}</a>
             <br />
-            <b>Giờ mở cửa:</b> {site.hours}
+            <b>Giờ mở cửa:</b> {siteInfo.hours}
           </p>
           <div className="timeline" role="radiogroup" aria-label="Chọn cơ sở đặt lịch">
             <img className="timeline__line" src={icon.timelineLine} alt="" aria-hidden="true" />
@@ -272,7 +272,16 @@ export function LandingBooking({ service }: { service: ServiceLanding }) {
               const active = b.id === branchId;
               return (
                 <div key={b.id} className={`timeline__row ${active ? 'is-active' : ''}`}>
-                  <img className="timeline__dot" src={active ? icon.timelineDotActive : icon.timelineDot} alt="" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="timeline__dot"
+                    aria-label={`Chọn ${b.name}`}
+                    aria-pressed={active}
+                    title={`Chọn ${b.name}`}
+                    onClick={() => setBranchId(b.id)}
+                  >
+                    <img src={active ? icon.timelineDotActive : icon.timelineDot} alt="" aria-hidden="true" />
+                  </button>
                   <button type="button" role="radio" aria-checked={active} className="tl-card" onClick={() => setBranchId(b.id)}>
                     <span className="tl-card__img">
                       <img src={b.id === 'phu-do' ? img.branchNghiaTan : img.gallery5} alt="" loading="lazy" />
