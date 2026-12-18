@@ -150,7 +150,7 @@
   transform: translateX(3px);
 }
 
-.price-row img {
+.price-row > img {
   width: 96px;
   height: 72px;
   border-radius: 40px;
@@ -204,7 +204,7 @@
   .price-row {
     grid-template-columns: 72px 1fr;
   }
-  .price-row img {
+  .price-row > img {
     width: 72px;
     height: 56px;
   }

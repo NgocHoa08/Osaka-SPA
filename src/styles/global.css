@@ -307,6 +307,9 @@ ul {
 .btn img {
   width: 15px;
   height: 11px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 0;
   transition: transform 0.2s var(--ease);
 }
 
