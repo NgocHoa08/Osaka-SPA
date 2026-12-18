@@ -175,9 +175,9 @@ ok(
   'BranchAdmin (Nghĩa Tân) cannot see Lĩnh Nam booking',
 );
 ok(
-  (await adminPage.getByRole('tab', { name: /Cấu hình tài khoản/i }).count()) === 0 &&
-    (await adminPage.getByRole('tab', { name: /Cấu hình Mail/i }).count()) === 0,
-  'BranchAdmin does not see SuperAdmin account or mail config tabs',
+  (await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Quản lý admin/i }).count()) === 0 &&
+    (await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Cấu hình Mail/i }).count()) === 0,
+  'BranchAdmin does not see SuperAdmin account or mail config items',
 );
 
 // 2. Customer creates a new Nghĩa Tân booking on tab 1 -> must push live to BranchAdmin tab 2 without refresh
@@ -213,10 +213,10 @@ ok(
 );
 
 // Logout BranchAdmin
-await adminPage.getByRole('button', { name: 'Đăng xuất' }).click();
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: 'Đăng xuất' }).click();
 await adminPage.locator('.admin-login').waitFor({ timeout: 5000 });
 
-// 3. Login as SuperAdmin -> sees all branches + account & branch configuration tab
+// 3. Login as SuperAdmin -> sees all branches + account & branch configuration
 await adminPage.getByLabel('Tên đăng nhập').fill('admin');
 await adminPage.getByLabel('Mật khẩu').fill('OsakaSpa@2026');
 await adminPage.getByRole('button', { name: 'Đăng nhập' }).click();
@@ -228,10 +228,12 @@ ok(
   'SuperAdmin sees bookings across all branches',
 );
 
-// SuperAdmin Account & Branch Config CRUD
-await adminPage.getByRole('tab', { name: /Cấu hình tài khoản/i }).click();
+// SuperAdmin Branch Config & Account CRUD
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Cấu hình cơ sở/i }).click();
 await adminPage.locator('.branch-config-card').first().waitFor({ timeout: 5000 });
 ok((await adminPage.locator('.branch-config-card').count()) === 3, 'SuperAdmin sees configuration cards for all 3 branches');
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Quản lý admin/i }).click();
+await adminPage.locator('.table tbody tr').filter({ hasText: 'nghiatan' }).waitFor({ timeout: 5000 });
 ok(
   (await adminPage.locator('.table tbody tr').filter({ hasText: 'nghiatan' }).count()) === 1 &&
     (await adminPage.locator('.table tbody tr').filter({ hasText: 'linhnam' }).count()) === 1 &&
@@ -261,7 +263,7 @@ ok(
 );
 
 // 4. Cẩm nang Article CMS: create with Heading 1 & Heading 2, edit headings, view live, delete
-await adminPage.getByRole('tab', { name: /Bài viết Cẩm nang/i }).click();
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Danh sách bài viết/i }).click();
 await adminPage.locator('.art-manager .table tbody tr').first().waitFor({ timeout: 5000 });
 ok((await adminPage.locator('.art-manager .table tbody tr').count()) >= 6, 'Admin sees seeded Cẩm nang articles');
 
@@ -316,8 +318,8 @@ await newArtRow.getByRole('button', { name: 'Xóa' }).click();
 await newArtRow.waitFor({ state: 'detached', timeout: 5000 });
 ok((await newArtRow.count()) === 0, 'Test Cẩm nang article deleted cleanly');
 
-// 5. Email Configuration Tab (SMTP + per-branch order receiver emails + logs)
-await adminPage.getByRole('tab', { name: /Cấu hình Mail/i }).click();
+// 5. Email Configuration (SMTP + per-branch order receiver emails + logs)
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Cấu hình Mail/i }).click();
 await adminPage.getByLabel('Máy chủ SMTP').waitFor({ timeout: 5000 });
 ok(
   (await adminPage.getByLabel('Email nhận đơn Cơ sở Nghĩa Tân').isVisible()) &&
@@ -331,7 +333,7 @@ await adminPage.getByText(/Đã lưu cấu hình Email/i).waitFor({ timeout: 500
 ok(true, 'SuperAdmin saves SMTP and branch email settings to MSSQL');
 
 // Check resend confirmation button appears inside Order Detail modal when booking has customer email
-await adminPage.getByRole('tab', { name: /Đơn đặt lịch/i }).click();
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Đơn đặt lịch/i }).click();
 await adminPage.locator('.table tbody tr').filter({ hasText: ntCode }).getByRole('button', { name: 'Chi tiết' }).click();
 const detailDlg = adminPage.getByRole('dialog', { name: 'Chi tiết đơn đặt lịch' });
 await detailDlg.waitFor({ timeout: 5000 });
@@ -341,7 +343,7 @@ ok(
 );
 await adminPage.keyboard.press('Escape');
 
-await adminPage.getByRole('button', { name: 'Đăng xuất' }).click();
+await adminPage.locator('.adm-sidebar').getByRole('button', { name: 'Đăng xuất' }).click();
 await adminPage.locator('.admin-login').waitFor({ timeout: 5000 });
 ok(await adminPage.locator('.admin-login').isVisible(), 'admin logout returns to login screen');
 await adminPage.close();

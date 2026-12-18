@@ -14,7 +14,7 @@ import { api, ApiError } from '../../lib/api';
 import { formatDateVn, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
 
-type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
+export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
 
 const IMAGE_PRESETS: { label: string; url: string }[] = [
   { label: 'Gội đầu dưỡng sinh', url: img.svcHeadSpa },
@@ -48,11 +48,27 @@ const REVIEW_PHOTO_PRESETS = [
 interface WebsiteContentManagerProps {
   onAuthError: (err: unknown) => boolean;
   toast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  activeSection?: CmsSubTab;
+  onSectionChange?: (section: CmsSubTab) => void;
+  createAction?: { kind: 'treatment' | 'promotion' | 'testimonial' | 'faq'; seq: number } | null;
+  hideHeader?: boolean;
 }
 
-export function WebsiteContentManager({ onAuthError, toast }: WebsiteContentManagerProps) {
+export function WebsiteContentManager({
+  onAuthError,
+  toast,
+  activeSection,
+  onSectionChange,
+  createAction,
+  hideHeader = false,
+}: WebsiteContentManagerProps) {
   const { services, treatments, promotions, testimonials, homeFaqs, siteConfig, reloadCatalog } = useCatalog();
-  const [subTab, setSubTab] = useState<CmsSubTab>('pricing');
+  const [internalTab, setInternalTab] = useState<CmsSubTab>('pricing');
+  const subTab = activeSection ?? internalTab;
+  const setSubTab = (next: CmsSubTab) => {
+    setInternalTab(next);
+    onSectionChange?.(next);
+  };
 
   // ================= 1. Treatments & Service Categories =================
   const [treatCatFilter, setTreatCatFilter] = useState<string>('all');
@@ -121,6 +137,49 @@ export function WebsiteContentManager({ onAuthError, toast }: WebsiteContentMana
     setCfgDraft(siteConfig);
     setBulletsText(siteConfig.philosophy.bullets.join('\n'));
   }, [siteConfig]);
+
+  useEffect(() => {
+    if (!createAction || !createAction.seq) return;
+    setModalErr('');
+    if (createAction.kind === 'treatment') {
+      setTreatModal({
+        mode: 'create',
+        categoryId: services[0]?.slug ?? 'massage-tri-lieu',
+        name: '',
+        duration: '60',
+        price: '350000',
+        gender: '',
+        description: '',
+        image: img.svcTherapy,
+        popular: false,
+      });
+    } else if (createAction.kind === 'promotion') {
+      const nextMonth = new Date();
+      nextMonth.setMonth(nextMonth.getMonth() + 1);
+      setPromoModal({
+        mode: 'create',
+        title: '',
+        excerpt: '',
+        image: img.promo1,
+        discountPercent: '15',
+        validUntil: toIsoDate(nextMonth),
+        appliesTo: [],
+        detailsText: '',
+      });
+    } else if (createAction.kind === 'testimonial') {
+      setReviewModal({
+        mode: 'create',
+        name: '',
+        location: 'Hà Nội',
+        rating: '5',
+        text: '',
+        avatar: img.avatar1,
+        photo: '',
+      });
+    } else if (createAction.kind === 'faq') {
+      setFaqModal({ mode: 'create', q: '', a: '' });
+    }
+  }, [createAction, services]);
 
   const filteredTreatments = useMemo(() => {
     const q = treatSearch.trim().toLowerCase();
@@ -468,73 +527,77 @@ export function WebsiteContentManager({ onAuthError, toast }: WebsiteContentMana
 
   return (
     <div className="cms-panel">
-      <div className="admin-config__head">
-        <div>
-          <h2 className="display gold-text section-title" style={{ fontSize: 30 }}>
-            Quản lý nội dung Website
-          </h2>
-          <p className="admin-head__sub">
-            Chỉnh sửa bảng giá dịch vụ, chương trình ưu đãi, đánh giá khách hàng, câu hỏi thường gặp, hotline &amp; mạng xã hội — cập nhật ngay lên website.
-          </p>
-        </div>
-      </div>
+      {!hideHeader && (
+        <>
+          <div className="admin-config__head">
+            <div>
+              <h2 className="display gold-text section-title" style={{ fontSize: 30 }}>
+                Quản lý nội dung Website
+              </h2>
+              <p className="admin-head__sub">
+                Chỉnh sửa bảng giá dịch vụ, chương trình ưu đãi, đánh giá khách hàng, câu hỏi thường gặp, hotline &amp; mạng xã hội — cập nhật ngay lên website.
+              </p>
+            </div>
+          </div>
 
-      <div className="branch-chips" role="tablist" aria-label="Danh mục nội dung website" style={{ marginBottom: 20 }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'pricing'}
-          className={`branch-chip ${subTab === 'pricing' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('pricing')}
-        >
-          Dịch vụ &amp; Bảng giá ({treatments.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'promotions'}
-          className={`branch-chip ${subTab === 'promotions' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('promotions')}
-        >
-          Ưu đãi ({promotions.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'testimonials'}
-          className={`branch-chip ${subTab === 'testimonials' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('testimonials')}
-        >
-          Đánh giá khách ({testimonials.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'faqs'}
-          className={`branch-chip ${subTab === 'faqs' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('faqs')}
-        >
-          Câu hỏi thường gặp ({homeFaqs.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'general'}
-          className={`branch-chip ${subTab === 'general' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('general')}
-        >
-          Thông tin chung &amp; MXH
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'home'}
-          className={`branch-chip ${subTab === 'home' ? 'is-active' : ''}`}
-          onClick={() => setSubTab('home')}
-        >
-          Trang chủ (Triết lý &amp; Con số)
-        </button>
-      </div>
+          <div className="branch-chips" role="tablist" aria-label="Danh mục nội dung website" style={{ marginBottom: 20 }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'pricing'}
+              className={`branch-chip ${subTab === 'pricing' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('pricing')}
+            >
+              Dịch vụ &amp; Bảng giá ({treatments.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'promotions'}
+              className={`branch-chip ${subTab === 'promotions' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('promotions')}
+            >
+              Ưu đãi ({promotions.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'testimonials'}
+              className={`branch-chip ${subTab === 'testimonials' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('testimonials')}
+            >
+              Đánh giá khách ({testimonials.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'faqs'}
+              className={`branch-chip ${subTab === 'faqs' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('faqs')}
+            >
+              Câu hỏi thường gặp ({homeFaqs.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'general'}
+              className={`branch-chip ${subTab === 'general' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('general')}
+            >
+              Thông tin chung &amp; MXH
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'home'}
+              className={`branch-chip ${subTab === 'home' ? 'is-active' : ''}`}
+              onClick={() => setSubTab('home')}
+            >
+              Trang chủ (Triết lý &amp; Con số)
+            </button>
+          </div>
+        </>
+      )}
 
       {/* ================= SUB-TAB 1: SERVICES & PRICING ================= */}
       {subTab === 'pricing' && (

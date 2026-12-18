@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { img } from '../../assets';
 import { Button } from '../ui';
 import {
@@ -110,6 +110,8 @@ interface ArticleManagerProps {
   onRefresh: () => Promise<void>;
   onAuthError: (err: unknown) => boolean;
   toast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  createSignal?: number;
+  listSignal?: number;
 }
 
 export function ArticleManager({
@@ -119,6 +121,8 @@ export function ArticleManager({
   onRefresh,
   onAuthError,
   toast,
+  createSignal = 0,
+  listSignal = 0,
 }: ArticleManagerProps) {
   const [catFilter, setCatFilter] = useState<string>('Tất cả');
   const [searchQ, setSearchQ] = useState('');
@@ -162,6 +166,19 @@ export function ArticleManager({
       ],
     });
   };
+
+  useEffect(() => {
+    if (createSignal > 0) {
+      openCreate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createSignal]);
+
+  useEffect(() => {
+    if (listSignal > 0) {
+      setEditor(null);
+    }
+  }, [listSignal]);
 
   const openEdit = (article: Article) => {
     setErrorMsg('');

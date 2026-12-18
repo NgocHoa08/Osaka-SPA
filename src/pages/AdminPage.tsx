@@ -1,7 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  IconBell,
+  IconBellOff,
+  IconBuilding,
+  IconCalendar,
+  IconChevronDown,
+  IconClock,
+  IconExternal,
+  IconHelp,
+  IconHome,
+  IconInbox,
+  IconMail,
+  IconMenu,
+  IconNewspaper,
+  IconRefresh,
+  IconSettings,
+  IconSparkles,
+  IconStar,
+  IconTag,
+  IconUser,
+  IconUsers,
+  IconWallet,
+} from '../components/admin/AdminIcons';
 import { ArticleManager } from '../components/admin/ArticleManager';
 import { EmailConfigPanel } from '../components/admin/EmailConfigPanel';
-import { WebsiteContentManager } from '../components/admin/WebsiteContentManager';
+import { WebsiteContentManager, type CmsSubTab } from '../components/admin/WebsiteContentManager';
 import { Button, Logo, Modal } from '../components/ui';
 import { useCatalog, type Article, type Branch } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
@@ -23,8 +47,24 @@ import { statusLabel, type Booking, type BookingStatus } from '../lib/booking';
 import { formatDateVn, formatVnd, toIsoDate, weekdayVn } from '../lib/format';
 import { downloadIcs } from '../lib/ics';
 import './pages.css';
+import './admin.css';
 
-type AdminTab = 'bookings' | 'consultations' | 'articles' | 'content' | 'config' | 'email';
+type AdminSection =
+  | 'overview'
+  | 'bookings'
+  | 'consultations'
+  | 'articles'
+  | 'accounts'
+  | 'branches'
+  | 'email'
+  | 'cms-pricing'
+  | 'cms-promotions'
+  | 'cms-testimonials'
+  | 'cms-faqs'
+  | 'cms-general'
+  | 'cms-home';
+
+type SidebarGroupId = 'admin' | 'orders' | 'services' | 'articles' | 'marketing';
 
 interface AccountFormState {
   mode: 'create' | 'edit';
@@ -58,7 +98,8 @@ const emptySummary: AdminSummary = {
 
 function playOrderChime() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
@@ -82,10 +123,97 @@ function playOrderChime() {
   }
 }
 
+const CMS_SECTION_MAP: Partial<Record<AdminSection, CmsSubTab>> = {
+  'cms-pricing': 'pricing',
+  'cms-promotions': 'promotions',
+  'cms-testimonials': 'testimonials',
+  'cms-faqs': 'faqs',
+  'cms-general': 'general',
+  'cms-home': 'home',
+};
+
+const SECTION_META: Record<AdminSection, { title: string; subtitle: string; icon: ReactNode }> = {
+  overview: {
+    title: 'Tổng quan',
+    subtitle: 'Theo dõi nhanh đơn đặt lịch, nội dung website và hoạt động toàn hệ thống Osaka Spa',
+    icon: <IconHome size={22} />,
+  },
+  bookings: {
+    title: 'Đơn đặt lịch',
+    subtitle: 'Nhận và xử lý đơn đặt lịch khách hàng theo thời gian thực',
+    icon: <IconCalendar size={22} />,
+  },
+  consultations: {
+    title: 'Yêu cầu tư vấn',
+    subtitle: 'Danh sách khách hàng đăng ký nhận tư vấn liệu trình',
+    icon: <IconInbox size={22} />,
+  },
+  articles: {
+    title: 'Quản lý bài viết Cẩm nang',
+    subtitle: 'Viết bài mới, chỉnh sửa Heading 1 / Heading 2 và cập nhật tức thì lên Cẩm nang làm đẹp',
+    icon: <IconNewspaper size={22} />,
+  },
+  accounts: {
+    title: 'Quản lý tài khoản quản trị',
+    subtitle: 'Tạo và phân quyền tài khoản Quản trị tổng hoặc tài khoản riêng từng cơ sở',
+    icon: <IconUsers size={22} />,
+  },
+  branches: {
+    title: 'Cấu hình từng cơ sở',
+    subtitle: 'Điều chỉnh số giường phục vụ, hotline, địa chỉ và email nhận đơn từng chi nhánh',
+    icon: <IconBuilding size={22} />,
+  },
+  email: {
+    title: 'Cấu hình Mail',
+    subtitle: 'Thiết lập gửi email xác nhận đơn đặt lịch tự động cho khách hàng và chi nhánh',
+    icon: <IconMail size={22} />,
+  },
+  'cms-pricing': {
+    title: 'Dịch vụ & Bảng giá',
+    subtitle: 'Quản lý nhóm dịch vụ chính và danh sách các gói liệu trình, giá bán, thời lượng',
+    icon: <IconSparkles size={22} />,
+  },
+  'cms-promotions': {
+    title: 'Chương trình ưu đãi',
+    subtitle: 'Tạo và cập nhật khuyến mãi hiển thị trên trang chủ và bảng giá',
+    icon: <IconTag size={22} />,
+  },
+  'cms-testimonials': {
+    title: 'Đánh giá khách hàng',
+    subtitle: 'Quản lý cảm nhận và xếp hạng sao từ khách hàng thực tế',
+    icon: <IconStar size={22} />,
+  },
+  'cms-faqs': {
+    title: 'Câu hỏi thường gặp (FAQ)',
+    subtitle: 'Biên tập câu hỏi và lời giải đáp hiển thị ở trang chủ và trang liên hệ',
+    icon: <IconHelp size={22} />,
+  },
+  'cms-general': {
+    title: 'Thông tin chung & Mạng xã hội',
+    subtitle: 'Cập nhật tên thương hiệu, hotline, email, giờ mở cửa và liên kết Facebook / Messenger / TikTok',
+    icon: <IconSettings size={22} />,
+  },
+  'cms-home': {
+    title: 'Trang chủ (Triết lý & Con số)',
+    subtitle: 'Chỉnh sửa mục Triết lý Osaka Spa và các con số ấn tượng hiển thị ngoài trang chủ',
+    icon: <IconHome size={22} />,
+  },
+};
+
 export default function AdminPage() {
-  useDocumentTitle('Quản trị lịch hẹn');
+  useDocumentTitle('Quản trị Osaka Spa');
   const { toast } = useUI();
-  const { branches, findTreatment, findBranch, reloadCatalog } = useCatalog();
+  const {
+    branches,
+    services,
+    treatments,
+    promotions,
+    testimonials,
+    homeFaqs,
+    findTreatment,
+    findBranch,
+    reloadCatalog,
+  } = useCatalog();
 
   const [user, setUser] = useState<AdminUser | null>(() => (getAdminToken() ? getSavedAdminUser() : null));
   const [checkingAuth, setCheckingAuth] = useState(() => Boolean(getAdminToken()));
@@ -96,8 +224,30 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Navigation & realtime state
-  const [activeTab, setActiveTab] = useState<AdminTab>('bookings');
+  // Shell & Sidebar navigation state
+  const [section, setSection] = useState<AdminSection>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<SidebarGroupId, boolean>>({
+    admin: true,
+    orders: true,
+    services: true,
+    articles: true,
+    marketing: true,
+  });
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(false);
+
+  // Trigger signals for sidebar "Thêm mới ..." shortcuts
+  const [articleCreateSeq, setArticleCreateSeq] = useState(0);
+  const [articleListSeq, setArticleListSeq] = useState(0);
+  const [articleSubMode, setArticleSubMode] = useState<'list' | 'create'>('list');
+  const [cmsCreateAction, setCmsCreateAction] = useState<{
+    kind: 'treatment' | 'promotion' | 'testimonial' | 'faq';
+    seq: number;
+  } | null>(null);
+
+  // Realtime state
   const [streamStatus, setStreamStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [newBookingIds, setNewBookingIds] = useState<Set<string>>(() => new Set());
@@ -124,7 +274,7 @@ export default function AdminPage() {
   // SuperAdmin: Accounts & Branch Config state
   const [accounts, setAccounts] = useState<AdminAccount[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(false);
-  const [accountScopeFilter, setAccountScopeFilter] = useState<string>('all'); // 'all' | 'super' | branchId
+  const [accountScopeFilter, setAccountScopeFilter] = useState<string>('all');
   const [accountModal, setAccountModal] = useState<AccountFormState | null>(null);
   const [accountBusy, setAccountBusy] = useState(false);
   const [accountError, setAccountError] = useState('');
@@ -137,12 +287,53 @@ export default function AdminPage() {
   const [newPw, setNewPw] = useState('');
   const [pwBusy, setPwBusy] = useState(false);
 
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const inboxMenuRef = useRef<HTMLDivElement>(null);
+
   const isSuperAdmin = user?.role === 'SuperAdmin';
   const scopedBranchName =
     user?.branchName ?? (user?.branchId ? findBranch(user.branchId)?.name : null) ?? user?.branchId ?? '';
 
+  // Close topbar popovers on outside click / Escape
+  useEffect(() => {
+    if (!userMenuOpen && !inboxOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(target)) {
+        setUserMenuOpen(false);
+      }
+      if (inboxOpen && inboxMenuRef.current && !inboxMenuRef.current.contains(target)) {
+        setInboxOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+        setInboxOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [userMenuOpen, inboxOpen]);
+
+  const navigate = (next: AdminSection) => {
+    setSection(next);
+    setMobileMenuOpen(false);
+    setInboxOpen(false);
+    setUserMenuOpen(false);
+  };
+
+  const toggleGroup = (id: SidebarGroupId) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const resetSessionUi = useCallback(() => {
-    setActiveTab('bookings');
+    setSection('overview');
     setStatus('all');
     setBranch('all');
     setDate('');
@@ -154,6 +345,9 @@ export default function AdminPage() {
     setNewBookingIds(new Set());
     setNewConsultIds(new Set());
     setStreamStatus('connecting');
+    setUserMenuOpen(false);
+    setInboxOpen(false);
+    setMobileMenuOpen(false);
   }, []);
 
   const handleAuthError = useCallback(
@@ -284,7 +478,7 @@ export default function AdminPage() {
     };
   }, [user, loadAll, q]);
 
-  // Load branch accounts when SuperAdmin logs in or opens config tab
+  // Load branch accounts when SuperAdmin logs in
   useEffect(() => {
     if (!user || user.role !== 'SuperAdmin') return;
     const ac = new AbortController();
@@ -300,7 +494,7 @@ export default function AdminPage() {
     return () => ac.abort();
   }, [user, loadArticles]);
 
-  // Keep refs for SSE callback so stream does not reconnect on every filter keystroke
+  // Refs for SSE callback
   const loadAllRef = useRef(loadAll);
   loadAllRef.current = loadAll;
   const soundRef = useRef(soundEnabled);
@@ -310,7 +504,7 @@ export default function AdminPage() {
   const filtersRef = useRef({ status, branch, date, q, isSuperAdmin });
   filtersRef.current = { status, branch, date, q, isSuperAdmin };
 
-  // Real-time SSE subscription for incoming customer bookings & consultation requests
+  // Real-time SSE subscription for incoming customer bookings & consultations
   useEffect(() => {
     if (!user) return;
     setStreamStatus('connecting');
@@ -580,7 +774,15 @@ export default function AdminPage() {
     setBranchDrafts((prev) => ({
       ...prev,
       [branchId]: {
-        ...(prev[branchId] ?? { name: '', shortName: '', address: '', phone: '', hours: '', capacity: '5', notificationEmail: '' }),
+        ...(prev[branchId] ?? {
+          name: '',
+          shortName: '',
+          address: '',
+          phone: '',
+          hours: '',
+          capacity: '5',
+          notificationEmail: '',
+        }),
         [field]: value,
       },
     }));
@@ -659,542 +861,1196 @@ export default function AdminPage() {
     return map;
   }, [accounts, branches]);
 
+  const inboxCount = summary.pending + summary.unhandledConsultations;
+  const activeCmsSubTab = CMS_SECTION_MAP[section];
+  const currentMeta = SECTION_META[section];
+
+  const handleSidebarToggle = () => {
+    if (window.innerWidth <= 960) {
+      setMobileMenuOpen((v) => !v);
+    } else {
+      setSidebarCollapsed((v) => !v);
+    }
+  };
+
+  const handleRefreshAll = () => {
+    void loadAll();
+    void loadArticles();
+    void reloadCatalog();
+    if (isSuperAdmin) void loadAccounts();
+  };
+
+  const triggerCmsCreate = (targetSection: AdminSection, kind: 'treatment' | 'promotion' | 'testimonial' | 'faq') => {
+    navigate(targetSection);
+    setCmsCreateAction((prev) => ({ kind, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
   if (checkingAuth) {
     return (
-      <section className="page-section">
-        <div className="container">
-          <p style={{ textAlign: 'center', opacity: 0.8 }}>Đang kiểm tra phiên đăng nhập...</p>
-        </div>
-      </section>
+      <div className="admin-login-screen">
+        <Logo style={{ width: 92, height: 74 }} />
+        <p style={{ marginTop: 16, opacity: 0.85 }}>Đang kiểm tra phiên đăng nhập...</p>
+      </div>
     );
   }
 
   if (!user) {
     return (
-      <section className="page-section">
-        <div className="container">
-          <div className="admin-login">
-            <Logo style={{ width: 98, height: 78 }} />
-            <h1 className="display gold-text section-title" style={{ fontSize: 34, marginTop: 10 }}>
-              Đăng nhập quản trị
-            </h1>
-            <p className="admin-login__sub">
-              Hỗ trợ tài khoản Quản trị tổng và tài khoản riêng từng cơ sở (Nghĩa Tân, Lĩnh Nam, Phú Đô).
-            </p>
-            <form className="bform" onSubmit={onLogin}>
-              <div className="bform__field">
-                <input
-                  className="bform__input"
-                  placeholder="Tên đăng nhập"
-                  aria-label="Tên đăng nhập"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="bform__field">
-                <input
-                  className="bform__input"
-                  type="password"
-                  placeholder="Mật khẩu"
-                  aria-label="Mật khẩu"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-              {loginError && (
-                <p className="bform__error" role="alert">
-                  {loginError}
-                </p>
-              )}
-              <div className="bform__submit">
-                <Button type="submit" size="lg" disabled={loggingIn} style={{ width: '100%' }}>
-                  {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
-                </Button>
-              </div>
-            </form>
-          </div>
+      <div className="admin-login-screen">
+        <div className="admin-login">
+          <Logo style={{ width: 98, height: 78 }} />
+          <h1 className="display gold-text section-title" style={{ fontSize: 34, marginTop: 10 }}>
+            Đăng nhập quản trị
+          </h1>
+          <p className="admin-login__sub">
+            Hỗ trợ tài khoản Quản trị tổng và tài khoản riêng từng cơ sở (Nghĩa Tân, Lĩnh Nam, Phú Đô).
+          </p>
+          <form className="bform" onSubmit={onLogin}>
+            <div className="bform__field">
+              <input
+                className="bform__input"
+                placeholder="Tên đăng nhập"
+                aria-label="Tên đăng nhập"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div className="bform__field">
+              <input
+                className="bform__input"
+                type="password"
+                placeholder="Mật khẩu"
+                aria-label="Mật khẩu"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            {loginError && (
+              <p className="bform__error" role="alert">
+                {loginError}
+              </p>
+            )}
+            <div className="bform__submit">
+              <Button type="submit" size="lg" disabled={loggingIn} style={{ width: '100%' }}>
+                {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
+              </Button>
+            </div>
+          </form>
         </div>
-      </section>
+        <Link to="/" className="admin-login-screen__back">
+          ← Quay lại trang chủ Osaka Spa
+        </Link>
+      </div>
     );
   }
 
-  return (
-    <section className="page-section">
-      <div className="container">
-        <div className="admin-head">
-          <div>
-            <div className="admin-head__title-row">
-              <h1 className="display gold-text section-title">Quản trị đơn đặt lịch</h1>
-              <span
-                className={`live-pill live-pill--${streamStatus}`}
-                title="Tự động nhận đơn mới từ khách hàng theo thời gian thực qua SSE"
-              >
-                <i className="live-pill__dot" aria-hidden="true" />
-                {streamStatus === 'live'
-                  ? 'Nhận đơn trực tuyến'
-                  : streamStatus === 'reconnecting'
-                    ? 'Đang kết nối lại...'
-                    : 'Đang kết nối...'}
-              </span>
-            </div>
-            <div className="admin-head__meta">
-              <span className={`scope-badge ${isSuperAdmin ? 'scope-badge--super' : 'scope-badge--branch'}`}>
-                {isSuperAdmin ? 'Quản trị tổng · Tất cả cơ sở' : `Quản lý cơ sở · ${scopedBranchName}`}
-              </span>
-              <span className="admin-head__sub">
-                <strong>{user.displayName}</strong> ({user.username})
-              </span>
-            </div>
-          </div>
-          <div className="toolbar__group">
+  const renderBookingsRows = (rows: Booking[]) =>
+    rows.map((b) => {
+      const isNew = newBookingIds.has(b.id);
+      return (
+        <tr key={b.id} className={isNew ? 'row--new' : undefined}>
+          <td>
             <button
               type="button"
-              className={`btn btn--outline ${soundEnabled ? 'is-active-toggle' : ''}`}
-              onClick={() => setSoundEnabled((v) => !v)}
-              title="Bật hoặc tắt chuông báo khi có đơn mới từ khách hàng"
-            >
-              {soundEnabled ? 'Chuông báo: Bật' : 'Chuông báo: Tắt'}
-            </button>
-            <button
-              type="button"
-              className="btn btn--outline"
+              className="code-link"
               onClick={() => {
-                void loadAll();
-                void loadArticles();
-                if (isSuperAdmin) void loadAccounts();
+                clearNewBookingMark(b.id);
+                setDetailBooking(b);
               }}
-              disabled={loading}
             >
-              {loading ? 'Đang tải...' : 'Làm mới'}
+              {b.id}
             </button>
-            <button type="button" className="btn btn--outline" onClick={() => setPwOpen(true)}>
-              Đổi mật khẩu
-            </button>
-            <button type="button" className="btn btn--gold" onClick={onLogout}>
-              Đăng xuất
-            </button>
-          </div>
-        </div>
-
-        <div className="admin-stats admin-stats--5">
-          <div className="admin-stat admin-stat--accent">
-            <strong>{summary.pending}</strong>
-            <span>Đơn chờ xác nhận</span>
-          </div>
-          <div className="admin-stat">
-            <strong>{summary.confirmed}</strong>
-            <span>Đã xác nhận</span>
-          </div>
-          <div className="admin-stat">
-            <strong>{summary.today}</strong>
-            <span>Lịch hôm nay</span>
-          </div>
-          <div className="admin-stat">
-            <strong>{summary.total}</strong>
-            <span>Tổng đơn đặt</span>
-          </div>
-          <div className="admin-stat">
-            <strong>{formatVnd(summary.revenue)}</strong>
-            <span>Doanh thu dự kiến</span>
-          </div>
-        </div>
-
-        <div className="admin-tabs" role="tablist" aria-label="Phân khu quản trị">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'bookings'}
-            className={`admin-tab ${activeTab === 'bookings' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('bookings')}
-          >
-            <span>Đơn đặt lịch</span>
-            {summary.pending > 0 && <span className="admin-tab__count">{summary.pending}</span>}
-            {newBookingIds.size > 0 && <span className="admin-tab__new">+{newBookingIds.size} mới</span>}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'consultations'}
-            className={`admin-tab ${activeTab === 'consultations' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('consultations')}
-          >
-            <span>Yêu cầu tư vấn</span>
-            {summary.unhandledConsultations > 0 && (
-              <span className="admin-tab__count">{summary.unhandledConsultations}</span>
+            {isNew && <span className="badge-new">MỚI</span>}
+            <br />
+            <small style={{ opacity: 0.72 }}>
+              {new Date(b.createdAt).toLocaleString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                day: '2-digit',
+                month: '2-digit',
+              })}
+            </small>
+          </td>
+          <td>
+            <strong>{b.name}</strong>
+            <br />
+            <small>
+              <a href={`tel:${b.phone}`} className="tel-link">
+                {b.phone}
+              </a>{' '}
+              · {b.people} người
+            </small>
+            {b.note && (
+              <>
+                <br />
+                <small className="note-preview">Ghi chú: {b.note}</small>
+              </>
             )}
-            {newConsultIds.size > 0 && <span className="admin-tab__new">+{newConsultIds.size} mới</span>}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'articles'}
-            className={`admin-tab ${activeTab === 'articles' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('articles')}
-          >
-            <span>Bài viết Cẩm nang</span>
-            <span className="admin-tab__count">{adminArticles.length}</span>
-          </button>
-          {isSuperAdmin && (
-            <>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'content'}
-                className={`admin-tab ${activeTab === 'content' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('content')}
-              >
-                <span>Nội dung Website</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'config'}
-                className={`admin-tab ${activeTab === 'config' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('config')}
-              >
-                <span>Cấu hình tài khoản & cơ sở</span>
-                <span className="admin-tab__count">{accounts.length}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'email'}
-                className={`admin-tab ${activeTab === 'email' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('email')}
-              >
-                <span>Cấu hình Mail</span>
-              </button>
-            </>
-          )}
-        </div>
-
-        {/* ================= TAB 1: BOOKINGS ================= */}
-        {activeTab === 'bookings' && (
-          <div role="tabpanel" aria-label="Đơn đặt lịch">
-            <div className="toolbar">
-              <div className="toolbar__group">
-                <input
-                  className="input"
-                  placeholder="Tìm mã, tên, SĐT..."
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  aria-label="Tìm kiếm"
-                />
-                <select
-                  className="select"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as 'all' | BookingStatus)}
-                  aria-label="Trạng thái"
-                >
-                  <option value="all">Mọi trạng thái</option>
-                  {Object.entries(statusLabel).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-                {isSuperAdmin ? (
-                  <select
-                    className="select"
-                    value={branch}
-                    onChange={(e) => setBranch(e.target.value)}
-                    aria-label="Cơ sở"
-                  >
-                    <option value="all">Mọi cơ sở</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="locked-branch-pill" aria-label="Phạm vi cơ sở cố định">
-                    Phạm vi: {scopedBranchName}
-                  </span>
-                )}
-                <input
-                  className="input"
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  aria-label="Ngày"
-                />
-              </div>
-              <div className="toolbar__group">
-                {newBookingIds.size > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn--outline"
-                    onClick={() => setNewBookingIds(new Set())}
-                  >
-                    Đánh dấu đã xem ({newBookingIds.size})
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="btn btn--gold"
-                  onClick={onExportCsv}
-                  disabled={!bookings.length}
-                >
-                  Xuất CSV ({bookings.length})
+          </td>
+          <td>
+            {findTreatment(b.serviceId)?.name ?? b.serviceId}
+            <br />
+            <small style={{ opacity: 0.72 }}>{b.duration} phút</small>
+          </td>
+          <td>{findBranch(b.branchId)?.shortName ?? b.branchId}</td>
+          <td>
+            <strong>{b.time}</strong>
+            <br />
+            <small>{formatDateVn(b.date)}</small>
+          </td>
+          <td>{formatVnd(b.total)}</td>
+          <td>
+            <span className={`status status--${b.status}`}>{statusLabel[b.status]}</span>
+          </td>
+          <td>
+            <div className="table-actions">
+              {b.status === 'pending' && (
+                <button type="button" className="btn btn--gold" onClick={() => onUpdateStatus(b.id, 'confirmed')}>
+                  Xác nhận
                 </button>
-              </div>
-            </div>
-
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Mã đơn</th>
-                    <th>Khách hàng</th>
-                    <th>Dịch vụ</th>
-                    <th>Cơ sở</th>
-                    <th>Lịch hẹn</th>
-                    <th>Tạm tính</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bookings.length === 0 && (
-                    <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: 28 }}>
-                        {loading ? 'Đang tải dữ liệu...' : 'Chưa có đơn đặt lịch nào phù hợp.'}
-                      </td>
-                    </tr>
-                  )}
-                  {bookings.map((b) => {
-                    const isNew = newBookingIds.has(b.id);
-                    return (
-                      <tr key={b.id} className={isNew ? 'row--new' : undefined}>
-                        <td>
-                          <button
-                            type="button"
-                            className="code-link"
-                            onClick={() => {
-                              clearNewBookingMark(b.id);
-                              setDetailBooking(b);
-                            }}
-                          >
-                            {b.id}
-                          </button>
-                          {isNew && <span className="badge-new">MỚI</span>}
-                          <br />
-                          <small style={{ opacity: 0.72 }}>
-                            {new Date(b.createdAt).toLocaleString('vi-VN', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              day: '2-digit',
-                              month: '2-digit',
-                            })}
-                          </small>
-                        </td>
-                        <td>
-                          <strong>{b.name}</strong>
-                          <br />
-                          <small>
-                            <a href={`tel:${b.phone}`} className="tel-link">
-                              {b.phone}
-                            </a>{' '}
-                            · {b.people} người
-                          </small>
-                          {b.note && (
-                            <>
-                              <br />
-                              <small className="note-preview">Ghi chú: {b.note}</small>
-                            </>
-                          )}
-                        </td>
-                        <td>
-                          {findTreatment(b.serviceId)?.name ?? b.serviceId}
-                          <br />
-                          <small style={{ opacity: 0.72 }}>{b.duration} phút</small>
-                        </td>
-                        <td>{findBranch(b.branchId)?.shortName ?? b.branchId}</td>
-                        <td>
-                          <strong>{b.time}</strong>
-                          <br />
-                          <small>{formatDateVn(b.date)}</small>
-                        </td>
-                        <td>{formatVnd(b.total)}</td>
-                        <td>
-                          <span className={`status status--${b.status}`}>{statusLabel[b.status]}</span>
-                        </td>
-                        <td>
-                          <div className="table-actions">
-                            {b.status === 'pending' && (
-                              <button
-                                type="button"
-                                className="btn btn--gold"
-                                onClick={() => onUpdateStatus(b.id, 'confirmed')}
-                              >
-                                Xác nhận
-                              </button>
-                            )}
-                            {b.status === 'confirmed' && (
-                              <button
-                                type="button"
-                                className="btn btn--gold"
-                                onClick={() => onUpdateStatus(b.id, 'completed')}
-                              >
-                                Hoàn thành
-                              </button>
-                            )}
-                            {(b.status === 'pending' || b.status === 'confirmed') && (
-                              <button
-                                type="button"
-                                className="btn btn--outline"
-                                onClick={() => onUpdateStatus(b.id, 'cancelled')}
-                              >
-                                Hủy
-                              </button>
-                            )}
-                            {b.email && (
-                              <button
-                                type="button"
-                                className="btn btn--outline"
-                                disabled={resendingMailId === b.id}
-                                title={`Gửi email xác nhận tới ${b.email}`}
-                                onClick={() => void onSendConfirmationEmail(b.id)}
-                              >
-                                {resendingMailId === b.id ? 'Đang gửi...' : 'Gửi mail'}
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn btn--outline"
-                              onClick={() => {
-                                clearNewBookingMark(b.id);
-                                setDetailBooking(b);
-                              }}
-                            >
-                              Chi tiết
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* ================= TAB 2: CONSULTATIONS ================= */}
-        {activeTab === 'consultations' && (
-          <div role="tabpanel" aria-label="Yêu cầu tư vấn">
-            <div className="admin-subhead">
-              <p>
-                Hiển thị các yêu cầu tư vấn{' '}
-                {isSuperAdmin ? 'của toàn hệ thống.' : `gửi tới ${scopedBranchName} hoặc toàn hệ thống.`}
-              </p>
-              {newConsultIds.size > 0 && (
+              )}
+              {b.status === 'confirmed' && (
+                <button type="button" className="btn btn--gold" onClick={() => onUpdateStatus(b.id, 'completed')}>
+                  Hoàn thành
+                </button>
+              )}
+              {(b.status === 'pending' || b.status === 'confirmed') && (
+                <button type="button" className="btn btn--outline" onClick={() => onUpdateStatus(b.id, 'cancelled')}>
+                  Hủy
+                </button>
+              )}
+              {b.email && (
                 <button
                   type="button"
                   className="btn btn--outline"
-                  onClick={() => setNewConsultIds(new Set())}
+                  disabled={resendingMailId === b.id}
+                  title={`Gửi email xác nhận tới ${b.email}`}
+                  onClick={() => void onSendConfirmationEmail(b.id)}
                 >
-                  Đánh dấu đã xem ({newConsultIds.size})
+                  {resendingMailId === b.id ? 'Đang gửi...' : 'Gửi mail'}
                 </button>
               )}
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => {
+                  clearNewBookingMark(b.id);
+                  setDetailBooking(b);
+                }}
+              >
+                Chi tiết
+              </button>
             </div>
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Thời gian</th>
-                    <th>Khách hàng</th>
-                    <th>Cơ sở</th>
-                    <th>Quan tâm</th>
-                    <th>Nội dung</th>
-                    <th>Đã gọi lại</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {consultations.length === 0 && (
-                    <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
-                        Chưa có yêu cầu tư vấn nào.
-                      </td>
-                    </tr>
+          </td>
+        </tr>
+      );
+    });
+
+  return (
+    <div
+      className={`admin-shell ${sidebarCollapsed ? 'is-collapsed' : ''} ${mobileMenuOpen ? 'is-mobile-open' : ''}`}
+    >
+      {/* ================= TOP HEADER BAR ================= */}
+      <header className="adm-topbar">
+        <div className="adm-topbar__left">
+          <button
+            type="button"
+            className="adm-brand"
+            onClick={() => navigate('overview')}
+            title="Về Tổng quan website"
+          >
+            <Logo className="adm-brand__logo" />
+            <span className="adm-brand__text">
+              <strong>OSAKA SPA</strong>
+              <small>Hệ thống quản trị</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="adm-burger"
+            onClick={handleSidebarToggle}
+            aria-label="Thu gọn hoặc mở rộng menu điều hướng"
+            aria-expanded={mobileMenuOpen || !sidebarCollapsed}
+          >
+            <IconMenu size={22} />
+          </button>
+
+          <Link to="/" target="_blank" rel="noreferrer" className="adm-topbar__site-link" title="Mở trang web ngoài">
+            <IconExternal size={14} />
+            <span>Xem website</span>
+          </Link>
+        </div>
+
+        <div className="adm-topbar__right">
+          <span
+            className={`live-pill live-pill--${streamStatus}`}
+            title="Tự động nhận đơn mới từ khách hàng theo thời gian thực qua SSE"
+          >
+            <i className="live-pill__dot" aria-hidden="true" />
+            {streamStatus === 'live'
+              ? 'Nhận đơn trực tuyến'
+              : streamStatus === 'reconnecting'
+                ? 'Đang kết nối lại...'
+                : 'Đang kết nối...'}
+          </span>
+
+          <button
+            type="button"
+            className={`adm-icon-btn ${soundEnabled ? '' : 'is-muted'}`}
+            onClick={() => setSoundEnabled((v) => !v)}
+            title={soundEnabled ? 'Chuông báo đơn mới: Đang bật' : 'Chuông báo đơn mới: Đang tắt'}
+            aria-label={soundEnabled ? 'Tắt chuông báo' : 'Bật chuông báo'}
+          >
+            {soundEnabled ? <IconBell size={18} /> : <IconBellOff size={18} />}
+          </button>
+
+          <button
+            type="button"
+            className="adm-icon-btn"
+            onClick={handleRefreshAll}
+            disabled={loading}
+            title="Làm mới dữ liệu"
+            aria-label="Làm mới dữ liệu"
+          >
+            <IconRefresh size={18} />
+          </button>
+
+          <div className="adm-user-wrap" ref={userMenuRef}>
+            <button
+              type="button"
+              className="adm-user-btn"
+              onClick={() => setUserMenuOpen((v) => !v)}
+              aria-expanded={userMenuOpen}
+              aria-haspopup="menu"
+            >
+              <span className="adm-user-btn__meta">
+                <strong>{user.username}</strong>
+                <small>{isSuperAdmin ? 'Quản trị viên' : scopedBranchName}</small>
+              </span>
+              <span className="adm-user-btn__avatar" aria-hidden="true">
+                <IconUser size={19} />
+              </span>
+            </button>
+
+            {userMenuOpen && (
+              <div className="adm-user-menu" role="menu">
+                <div className="adm-user-menu__head">
+                  <strong>{user.displayName}</strong>
+                  <small>{isSuperAdmin ? 'Quản trị tổng · Tất cả cơ sở' : `Quản lý cơ sở · ${scopedBranchName}`}</small>
+                </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="adm-user-menu__item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setPwOpen(true);
+                  }}
+                >
+                  Đổi mật khẩu
+                </button>
+                <Link
+                  to="/"
+                  role="menuitem"
+                  className="adm-user-menu__item"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  Quay lại website
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="adm-user-menu__item adm-user-menu__item--danger"
+                  onClick={onLogout}
+                >
+                  Đăng xuất
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ================= WORKSPACE BODY ================= */}
+      <div className="adm-body">
+        <div
+          className="adm-sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+
+        {/* ================= LEFT ACCORDION SIDEBAR ================= */}
+        <aside className="adm-sidebar" aria-label="Menu quản trị">
+          <button
+            type="button"
+            className={`adm-nav-overview ${section === 'overview' ? 'is-active' : ''}`}
+            onClick={() => navigate('overview')}
+          >
+            <span>TỔNG QUAN WEBSITE</span>
+          </button>
+
+          {/* Group 1: ADMIN */}
+          <div className={`adm-group ${openGroups.admin ? 'is-open' : ''}`}>
+            <button
+              type="button"
+              className="adm-group__head"
+              aria-expanded={openGroups.admin}
+              onClick={() => toggleGroup('admin')}
+            >
+              <span>ADMIN</span>
+              <span className="adm-group__chev">
+                <IconChevronDown size={15} />
+              </span>
+            </button>
+            {openGroups.admin && (
+              <ul className="adm-group__list">
+                <li>
+                  <button
+                    type="button"
+                    className="adm-subitem"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setPwOpen(true);
+                    }}
+                  >
+                    <span>Đổi mật khẩu</span>
+                  </button>
+                </li>
+                {isSuperAdmin && (
+                  <>
+                    <li>
+                      <button
+                        type="button"
+                        className={`adm-subitem ${section === 'accounts' ? 'is-active' : ''}`}
+                        onClick={() => navigate('accounts')}
+                      >
+                        <span>Quản lý admin</span>
+                        <span className="adm-badge">{accounts.length}</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className={`adm-subitem ${section === 'branches' ? 'is-active' : ''}`}
+                        onClick={() => navigate('branches')}
+                      >
+                        <span>Cấu hình cơ sở</span>
+                        <span className="adm-badge">{branches.length}</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className={`adm-subitem ${section === 'cms-general' ? 'is-active' : ''}`}
+                        onClick={() => navigate('cms-general')}
+                      >
+                        <span>Thông tin chung</span>
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className={`adm-subitem ${section === 'email' ? 'is-active' : ''}`}
+                        onClick={() => navigate('email')}
+                      >
+                        <span>Cấu hình Mail</span>
+                      </button>
+                    </li>
+                  </>
+                )}
+                <li>
+                  <button type="button" className="adm-subitem" onClick={onLogout}>
+                    <span>Đăng xuất</span>
+                  </button>
+                </li>
+              </ul>
+            )}
+          </div>
+
+          {/* Group 2: QUẢN LÝ ĐẶT LỊCH */}
+          <div className={`adm-group ${openGroups.orders ? 'is-open' : ''}`}>
+            <button
+              type="button"
+              className="adm-group__head"
+              aria-expanded={openGroups.orders}
+              onClick={() => toggleGroup('orders')}
+            >
+              <span>QUẢN LÝ ĐẶT LỊCH</span>
+              <span className="adm-group__chev">
+                <IconChevronDown size={15} />
+              </span>
+            </button>
+            {openGroups.orders && (
+              <ul className="adm-group__list">
+                <li>
+                  <button
+                    type="button"
+                    className={`adm-subitem ${section === 'bookings' ? 'is-active' : ''}`}
+                    onClick={() => navigate('bookings')}
+                  >
+                    <span>Đơn đặt lịch</span>
+                    <span className="adm-subitem__badges">
+                      {summary.pending > 0 && <span className="adm-badge adm-badge--warn">{summary.pending}</span>}
+                      {newBookingIds.size > 0 && <span className="adm-badge adm-badge--new">+{newBookingIds.size}</span>}
+                    </span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`adm-subitem ${section === 'consultations' ? 'is-active' : ''}`}
+                    onClick={() => navigate('consultations')}
+                  >
+                    <span>Yêu cầu tư vấn</span>
+                    <span className="adm-subitem__badges">
+                      {summary.unhandledConsultations > 0 && (
+                        <span className="adm-badge adm-badge--warn">{summary.unhandledConsultations}</span>
+                      )}
+                      {newConsultIds.size > 0 && <span className="adm-badge adm-badge--new">+{newConsultIds.size}</span>}
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            )}
+          </div>
+
+          {/* Group 3: QUẢN LÝ DỊCH VỤ (SuperAdmin only) */}
+          {isSuperAdmin && (
+            <div className={`adm-group ${openGroups.services ? 'is-open' : ''}`}>
+              <button
+                type="button"
+                className="adm-group__head"
+                aria-expanded={openGroups.services}
+                onClick={() => toggleGroup('services')}
+              >
+                <span>QUẢN LÝ DỊCH VỤ</span>
+                <span className="adm-group__chev">
+                  <IconChevronDown size={15} />
+                </span>
+              </button>
+              {openGroups.services && (
+                <ul className="adm-group__list">
+                  <li>
+                    <button
+                      type="button"
+                      className="adm-subitem"
+                      onClick={() => triggerCmsCreate('cms-pricing', 'treatment')}
+                    >
+                      <span>Thêm mới dịch vụ</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-pricing' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-pricing')}
+                    >
+                      <span>Danh sách dịch vụ</span>
+                      <span className="adm-badge">{treatments.length}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-home' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-home')}
+                    >
+                      <span>Triết lý &amp; Con số</span>
+                    </button>
+                  </li>
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Group 4: QUẢN LÝ BÀI VIẾT */}
+          <div className={`adm-group ${openGroups.articles ? 'is-open' : ''}`}>
+            <button
+              type="button"
+              className="adm-group__head"
+              aria-expanded={openGroups.articles}
+              onClick={() => toggleGroup('articles')}
+            >
+              <span>QUẢN LÝ BÀI VIẾT</span>
+              <span className="adm-group__chev">
+                <IconChevronDown size={15} />
+              </span>
+            </button>
+            {openGroups.articles && (
+              <ul className="adm-group__list">
+                <li>
+                  <button
+                    type="button"
+                    className={`adm-subitem ${section === 'articles' && articleSubMode === 'create' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setArticleSubMode('create');
+                      navigate('articles');
+                      setArticleCreateSeq((n) => n + 1);
+                    }}
+                  >
+                    <span>Thêm mới bài viết</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`adm-subitem ${section === 'articles' && articleSubMode === 'list' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setArticleSubMode('list');
+                      navigate('articles');
+                      setArticleListSeq((n) => n + 1);
+                    }}
+                  >
+                    <span>Danh sách bài viết</span>
+                    <span className="adm-badge">{adminArticles.length}</span>
+                  </button>
+                </li>
+              </ul>
+            )}
+          </div>
+
+          {/* Group 5: QUẢN LÝ ƯU ĐÃI & ĐÁNH GIÁ (SuperAdmin only) */}
+          {isSuperAdmin && (
+            <div className={`adm-group ${openGroups.marketing ? 'is-open' : ''}`}>
+              <button
+                type="button"
+                className="adm-group__head"
+                aria-expanded={openGroups.marketing}
+                onClick={() => toggleGroup('marketing')}
+              >
+                <span>ƯU ĐÃI &amp; ĐÁNH GIÁ</span>
+                <span className="adm-group__chev">
+                  <IconChevronDown size={15} />
+                </span>
+              </button>
+              {openGroups.marketing && (
+                <ul className="adm-group__list">
+                  <li>
+                    <button
+                      type="button"
+                      className="adm-subitem"
+                      onClick={() => triggerCmsCreate('cms-promotions', 'promotion')}
+                    >
+                      <span>Thêm mới ưu đãi</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-promotions' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-promotions')}
+                    >
+                      <span>Danh sách ưu đãi</span>
+                      <span className="adm-badge">{promotions.length}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-testimonials' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-testimonials')}
+                    >
+                      <span>Đánh giá khách hàng</span>
+                      <span className="adm-badge">{testimonials.length}</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-faqs' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-faqs')}
+                    >
+                      <span>Câu hỏi thường gặp</span>
+                      <span className="adm-badge">{homeFaqs.length}</span>
+                    </button>
+                  </li>
+                </ul>
+              )}
+            </div>
+          )}
+        </aside>
+
+        {/* ================= MAIN WORKSPACE AREA ================= */}
+        <section className="adm-main">
+          {/* Page Header Banner Card */}
+          <div className="adm-page-bar">
+            <div className="adm-page-bar__left">
+              <span className="adm-page-bar__icon" aria-hidden="true">
+                {currentMeta.icon}
+              </span>
+              <div>
+                <h1 className="adm-page-bar__title">{currentMeta.title}</h1>
+                <div className="adm-page-bar__sub">
+                  <span className={`scope-badge ${isSuperAdmin ? 'scope-badge--super' : 'scope-badge--branch'}`}>
+                    {isSuperAdmin ? 'Quản trị tổng · Tất cả cơ sở' : `Quản lý cơ sở · ${scopedBranchName}`}
+                  </span>
+                  <span>{currentMeta.subtitle}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="adm-page-bar__right">
+              <div className="adm-inbox-wrap" ref={inboxMenuRef}>
+                <button
+                  type="button"
+                  className="adm-inbox-btn"
+                  onClick={() => setInboxOpen((v) => !v)}
+                  aria-expanded={inboxOpen}
+                  aria-haspopup="menu"
+                >
+                  <IconInbox size={17} />
+                  <span>Hòm thư</span>
+                  {inboxCount > 0 && <span className="adm-inbox-btn__dot">{inboxCount}</span>}
+                  <IconChevronDown size={14} />
+                </button>
+
+                {inboxOpen && (
+                  <div className="adm-inbox-menu" role="menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="adm-inbox-item"
+                      onClick={() => {
+                        setStatus('pending');
+                        navigate('bookings');
+                      }}
+                    >
+                      <span>
+                        <strong>Đơn chờ xác nhận</strong>
+                        <small>Xem các lịch hẹn mới chưa xử lý</small>
+                      </span>
+                      <span className="adm-badge adm-badge--warn">{summary.pending}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="adm-inbox-item"
+                      onClick={() => navigate('consultations')}
+                    >
+                      <span>
+                        <strong>Yêu cầu tư vấn</strong>
+                        <small>Khách hàng cần gọi lại tư vấn</small>
+                      </span>
+                      <span className="adm-badge adm-badge--warn">{summary.unhandledConsultations}</span>
+                    </button>
+                    {isSuperAdmin && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="adm-inbox-item"
+                        onClick={() => navigate('email')}
+                      >
+                        <span>
+                          <strong>Cấu hình &amp; Lịch sử Mail</strong>
+                          <small>SMTP, Gmail Relay &amp; nhật ký gửi</small>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ================= SECTION: OVERVIEW DASHBOARD ================= */}
+          {section === 'overview' && (
+            <>
+              <div className="adm-kpi-grid">
+                {isSuperAdmin ? (
+                  <>
+                    <button type="button" className="adm-kpi" onClick={() => navigate('accounts')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--cyan">
+                          <IconUser size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Quản trị viên</span>
+                          <strong className="adm-kpi__value">{accounts.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>Phân quyền trên {branches.length} cơ sở</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('cms-pricing')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--emerald">
+                          <IconSparkles size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Dịch vụ &amp; Liệu trình</span>
+                          <strong className="adm-kpi__value">{treatments.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>{services.length} nhóm dịch vụ · Cập nhật mới nhất</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('bookings')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--crimson">
+                          <IconCalendar size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Đơn đặt lịch</span>
+                          <strong className="adm-kpi__value">{summary.total}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>
+                          {summary.pending} chờ xác nhận · {summary.today} lịch hôm nay
+                        </span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('cms-promotions')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--amber">
+                          <IconTag size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Chương trình ưu đãi</span>
+                          <strong className="adm-kpi__value">{promotions.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>Cập nhật liên tục</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('consultations')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--navy">
+                          <IconInbox size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Yêu cầu tư vấn</span>
+                          <strong className="adm-kpi__value">{consultations.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>{summary.unhandledConsultations} yêu cầu chưa gọi lại</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('articles')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--rose">
+                          <IconNewspaper size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Bài viết Cẩm nang</span>
+                          <strong className="adm-kpi__value">{adminArticles.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>Tin tức &amp; cẩm nang mới nhất</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('cms-testimonials')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--gold">
+                          <IconStar size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Đánh giá &amp; FAQ</span>
+                          <strong className="adm-kpi__value">{testimonials.length + homeFaqs.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>
+                          {testimonials.length} đánh giá · {homeFaqs.length} câu hỏi FAQ
+                        </span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('bookings')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--violet">
+                          <IconWallet size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Doanh thu dự kiến</span>
+                          <strong className="adm-kpi__value adm-kpi__value--sm">{formatVnd(summary.revenue)}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>{summary.confirmed} đơn đã xác nhận</span>
+                      </div>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="adm-kpi" onClick={() => navigate('bookings')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--crimson">
+                          <IconCalendar size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Đơn chờ xác nhận</span>
+                          <strong className="adm-kpi__value">{summary.pending}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>Phạm vi: {scopedBranchName}</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('bookings')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--emerald">
+                          <IconWallet size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Lịch hôm nay</span>
+                          <strong className="adm-kpi__value">{summary.today}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>
+                          Tổng {summary.total} đơn · {formatVnd(summary.revenue)}
+                        </span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('consultations')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--navy">
+                          <IconInbox size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Yêu cầu tư vấn</span>
+                          <strong className="adm-kpi__value">{consultations.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>{summary.unhandledConsultations} yêu cầu chưa gọi lại</span>
+                      </div>
+                    </button>
+
+                    <button type="button" className="adm-kpi" onClick={() => navigate('articles')}>
+                      <div className="adm-kpi__top">
+                        <span className="adm-kpi__icon adm-kpi__icon--rose">
+                          <IconNewspaper size={26} />
+                        </span>
+                        <div className="adm-kpi__stat">
+                          <span className="adm-kpi__label">Bài viết Cẩm nang</span>
+                          <strong className="adm-kpi__value">{adminArticles.length}</strong>
+                        </div>
+                      </div>
+                      <div className="adm-kpi__foot">
+                        <IconClock size={14} />
+                        <span>Cập nhật mới nhất</span>
+                      </div>
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Recent bookings live table right on Overview */}
+              <div className="adm-panel">
+                <div className="adm-panel__head">
+                  <h2>Đơn đặt lịch gần đây</h2>
+                  <button type="button" className="adm-panel__link" onClick={() => navigate('bookings')}>
+                    Xem tất cả đơn đặt lịch ({summary.total}) →
+                  </button>
+                </div>
+                {!isSuperAdmin && (
+                  <p style={{ marginBottom: 12 }}>
+                    <span className="locked-branch-pill" aria-label="Phạm vi cơ sở cố định">
+                      Phạm vi: {scopedBranchName}
+                    </span>
+                  </p>
+                )}
+                <div className="table-wrap">
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Dịch vụ</th>
+                        <th>Cơ sở</th>
+                        <th>Lịch hẹn</th>
+                        <th>Tạm tính</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bookings.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>
+                            {loading ? 'Đang tải dữ liệu...' : 'Chưa có đơn đặt lịch nào.'}
+                          </td>
+                        </tr>
+                      ) : (
+                        renderBookingsRows(bookings.slice(0, 6))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ================= SECTION: BOOKINGS ================= */}
+          {section === 'bookings' && (
+            <div className="adm-panel">
+              <div className="adm-mini-stats">
+                <div className="adm-mini-stat adm-mini-stat--accent">
+                  <strong>{summary.pending}</strong>
+                  <span>Chờ xác nhận</span>
+                </div>
+                <div className="adm-mini-stat">
+                  <strong>{summary.confirmed}</strong>
+                  <span>Đã xác nhận</span>
+                </div>
+                <div className="adm-mini-stat">
+                  <strong>{summary.today}</strong>
+                  <span>Lịch hôm nay</span>
+                </div>
+                <div className="adm-mini-stat">
+                  <strong>{formatVnd(summary.revenue)}</strong>
+                  <span>Doanh thu dự kiến</span>
+                </div>
+              </div>
+
+              <div className="toolbar">
+                <div className="toolbar__group">
+                  <input
+                    className="input"
+                    placeholder="Tìm mã, tên, SĐT..."
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    aria-label="Tìm kiếm"
+                  />
+                  <select
+                    className="select"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'all' | BookingStatus)}
+                    aria-label="Trạng thái"
+                  >
+                    <option value="all">Mọi trạng thái</option>
+                    {Object.entries(statusLabel).map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                  {isSuperAdmin ? (
+                    <select
+                      className="select"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      aria-label="Cơ sở"
+                    >
+                      <option value="all">Mọi cơ sở</option>
+                      {branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="locked-branch-pill" aria-label="Phạm vi cơ sở cố định">
+                      Phạm vi: {scopedBranchName}
+                    </span>
                   )}
-                  {consultations.map((c) => {
-                    const isNew = newConsultIds.has(c.id);
-                    return (
-                      <tr key={c.id} className={isNew ? 'row--new' : undefined}>
-                        <td>
-                          {new Date(c.createdAt).toLocaleString('vi-VN')}
-                          {isNew && (
-                            <>
-                              {' '}
-                              <span className="badge-new">MỚI</span>
-                            </>
-                          )}
-                        </td>
-                        <td>
-                          <strong>{c.name}</strong>
-                          <br />
-                          <small>
-                            <a href={`tel:${c.phone}`} className="tel-link">
-                              {c.phone}
-                            </a>
-                          </small>
-                        </td>
-                        <td>{c.branchId ? findBranch(c.branchId)?.shortName ?? c.branchId : 'Toàn hệ thống'}</td>
-                        <td>{c.topic}</td>
-                        <td>{c.message ?? '—'}</td>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={c.handled}
-                            aria-label={`Đã xử lý yêu cầu của ${c.name}`}
-                            onChange={() => onToggleConsult(c.id, !c.handled)}
-                          />
+                  <input
+                    className="input"
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    aria-label="Ngày"
+                  />
+                </div>
+                <div className="toolbar__group">
+                  {newBookingIds.size > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn--outline"
+                      onClick={() => setNewBookingIds(new Set())}
+                    >
+                      Đánh dấu đã xem ({newBookingIds.size})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn--gold"
+                    onClick={onExportCsv}
+                    disabled={!bookings.length}
+                  >
+                    Xuất CSV ({bookings.length})
+                  </button>
+                </div>
+              </div>
+
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Khách hàng</th>
+                      <th>Dịch vụ</th>
+                      <th>Cơ sở</th>
+                      <th>Lịch hẹn</th>
+                      <th>Tạm tính</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookings.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: 28 }}>
+                          {loading ? 'Đang tải dữ liệu...' : 'Chưa có đơn đặt lịch nào phù hợp.'}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    ) : (
+                      renderBookingsRows(bookings)
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* ================= TAB 3: ARTICLES / CẨM NANG CMS ================= */}
-        {activeTab === 'articles' && (
-          <div role="tabpanel" aria-label="Bài viết Cẩm nang">
-            <ArticleManager
-              articles={adminArticles}
-              loading={articlesLoading}
-              defaultAuthor={user.displayName || 'Osaka Spa'}
-              onRefresh={async () => {
-                await Promise.all([loadArticles(), reloadCatalog()]);
-              }}
-              onAuthError={handleAuthError}
-              toast={toast}
-            />
-          </div>
-        )}
+          {/* ================= SECTION: CONSULTATIONS ================= */}
+          {section === 'consultations' && (
+            <div className="adm-panel">
+              <div className="admin-subhead">
+                <p>
+                  Hiển thị các yêu cầu tư vấn{' '}
+                  {isSuperAdmin ? 'của toàn hệ thống.' : `gửi tới ${scopedBranchName} hoặc toàn hệ thống.`}
+                </p>
+                {newConsultIds.size > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn--outline"
+                    onClick={() => setNewConsultIds(new Set())}
+                  >
+                    Đánh dấu đã xem ({newConsultIds.size})
+                  </button>
+                )}
+              </div>
+              <div className="table-wrap">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Khách hàng</th>
+                      <th>Cơ sở</th>
+                      <th>Quan tâm</th>
+                      <th>Nội dung</th>
+                      <th>Đã gọi lại</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {consultations.length === 0 && (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
+                          Chưa có yêu cầu tư vấn nào.
+                        </td>
+                      </tr>
+                    )}
+                    {consultations.map((c) => {
+                      const isNew = newConsultIds.has(c.id);
+                      return (
+                        <tr key={c.id} className={isNew ? 'row--new' : undefined}>
+                          <td>
+                            {new Date(c.createdAt).toLocaleString('vi-VN')}
+                            {isNew && (
+                              <>
+                                {' '}
+                                <span className="badge-new">MỚI</span>
+                              </>
+                            )}
+                          </td>
+                          <td>
+                            <strong>{c.name}</strong>
+                            <br />
+                            <small>
+                              <a href={`tel:${c.phone}`} className="tel-link">
+                                {c.phone}
+                              </a>
+                            </small>
+                          </td>
+                          <td>{c.branchId ? findBranch(c.branchId)?.shortName ?? c.branchId : 'Toàn hệ thống'}</td>
+                          <td>{c.topic}</td>
+                          <td>{c.message ?? '—'}</td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={c.handled}
+                              aria-label={`Đã xử lý yêu cầu của ${c.name}`}
+                              onChange={() => onToggleConsult(c.id, !c.handled)}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-        {/* ================= TAB 4: SUPERADMIN WEBSITE CONTENT CMS ================= */}
-        {activeTab === 'content' && isSuperAdmin && (
-          <div role="tabpanel" aria-label="Nội dung Website">
-            <WebsiteContentManager onAuthError={handleAuthError} toast={toast} />
-          </div>
-        )}
+          {/* ================= SECTION: ARTICLES / CẨM NANG CMS ================= */}
+          {section === 'articles' && (
+            <div className="adm-panel">
+              <ArticleManager
+                articles={adminArticles}
+                loading={articlesLoading}
+                defaultAuthor={user.displayName || 'Osaka Spa'}
+                createSignal={articleCreateSeq}
+                listSignal={articleListSeq}
+                onRefresh={async () => {
+                  await Promise.all([loadArticles(), reloadCatalog()]);
+                }}
+                onAuthError={handleAuthError}
+                toast={toast}
+              />
+            </div>
+          )}
 
-        {/* ================= TAB 5: SUPERADMIN ACCOUNT & BRANCH CONFIG ================= */}
-        {activeTab === 'config' && isSuperAdmin && (
-          <div role="tabpanel" aria-label="Cấu hình tài khoản và cơ sở" className="admin-config">
-            <div className="admin-config__block">
+          {/* ================= SECTION: WEBSITE CONTENT CMS ================= */}
+          {activeCmsSubTab && isSuperAdmin && (
+            <div className="adm-panel">
+              <WebsiteContentManager
+                activeSection={activeCmsSubTab}
+                hideHeader
+                createAction={cmsCreateAction}
+                onAuthError={handleAuthError}
+                toast={toast}
+              />
+            </div>
+          )}
+
+          {/* ================= SECTION: ACCOUNTS (SuperAdmin) ================= */}
+          {section === 'accounts' && isSuperAdmin && (
+            <div className="adm-panel">
               <div className="admin-config__head">
                 <div>
-                  <h2 className="display gold-text section-title" style={{ fontSize: 30 }}>
+                  <h2 className="section-title" style={{ margin: 0 }}>
                     Phân quyền tài khoản theo cơ sở
                   </h2>
                   <p className="admin-head__sub">
@@ -1307,19 +2163,11 @@ export default function AdminPage() {
                 </table>
               </div>
             </div>
+          )}
 
-            <div className="admin-config__block">
-              <div className="admin-config__head">
-                <div>
-                  <h2 className="display gold-text section-title" style={{ fontSize: 30 }}>
-                    Cấu hình từng cơ sở
-                  </h2>
-                  <p className="admin-head__sub">
-                    Điều chỉnh số giường phục vụ (công suất tối đa cùng khung giờ), hotline và địa chỉ cơ sở.
-                  </p>
-                </div>
-              </div>
-
+          {/* ================= SECTION: BRANCH CONFIG (SuperAdmin) ================= */}
+          {section === 'branches' && isSuperAdmin && (
+            <div className="adm-panel">
               <div className="branch-config-grid">
                 {branches.map((b) => {
                   const draft = branchDrafts[b.id] ?? {
@@ -1351,9 +2199,12 @@ export default function AdminPage() {
                         <button
                           type="button"
                           className="btn btn--outline btn--xs"
-                          onClick={() => setAccountScopeFilter(b.id)}
+                          onClick={() => {
+                            setAccountScopeFilter(b.id);
+                            navigate('accounts');
+                          }}
                         >
-                          Lọc TK
+                          Xem TK
                         </button>
                       </div>
 
@@ -1441,19 +2292,19 @@ export default function AdminPage() {
                 })}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* ================= TAB 5: SUPERADMIN EMAIL CONFIG ================= */}
-        {activeTab === 'email' && isSuperAdmin && (
-          <div role="tabpanel" aria-label="Cấu hình Mail">
-            <EmailConfigPanel
-              onSavedCatalog={reloadCatalog}
-              onAuthError={handleAuthError}
-              toast={toast}
-            />
-          </div>
-        )}
+          {/* ================= SECTION: EMAIL CONFIG (SuperAdmin) ================= */}
+          {section === 'email' && isSuperAdmin && (
+            <div className="adm-panel">
+              <EmailConfigPanel
+                onSavedCatalog={reloadCatalog}
+                onAuthError={handleAuthError}
+                toast={toast}
+              />
+            </div>
+          )}
+        </section>
       </div>
 
       {/* ================= ORDER DETAIL MODAL ================= */}
@@ -1619,9 +2470,7 @@ export default function AdminPage() {
                   className="bform__input"
                   aria-label="Vai trò tài khoản"
                   value={accountModal.role}
-                  onChange={(e) =>
-                    setAccountModal({ ...accountModal, role: e.target.value as AdminRole })
-                  }
+                  onChange={(e) => setAccountModal({ ...accountModal, role: e.target.value as AdminRole })}
                 >
                   <option value="BranchAdmin">Quản lý cơ sở (BranchAdmin)</option>
                   <option value="SuperAdmin">Quản trị tổng (SuperAdmin)</option>
@@ -1723,6 +2572,6 @@ export default function AdminPage() {
           </form>
         </div>
       </Modal>
-    </section>
+    </div>
   );
 }

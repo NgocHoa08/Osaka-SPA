@@ -75,21 +75,31 @@ function Toasts() {
 }
 
 export function Layout() {
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   return (
     <>
       <ScrollManager />
-      <a href="#main" className="sr-only">
-        Bỏ qua đến nội dung chính
-      </a>
-      <Header />
+      {!isAdminRoute && (
+        <>
+          <a href="#main" className="sr-only">
+            Bỏ qua đến nội dung chính
+          </a>
+          <Header />
+        </>
+      )}
       <main id="main">
         <Outlet />
       </main>
-      <Footer />
-      <FloatingActions />
-      <SearchOverlay />
-      <BookingModal />
-      <ConsultModal />
+      {!isAdminRoute && (
+        <>
+          <Footer />
+          <FloatingActions />
+          <SearchOverlay />
+          <BookingModal />
+          <ConsultModal />
+        </>
+      )}
       <Toasts />
     </>
   );
