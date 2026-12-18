@@ -78,7 +78,12 @@ public record ArticleDto(
     string Category,
     string Date,
     string Author,
-    JsonElement Body
+    JsonElement Body,
+    string? ContentHtml = null,
+    bool IsActive = true,
+    bool ShowOnHome = true,
+    string? MetaTitle = null,
+    string? MetaDescription = null
 );
 
 public record SaveArticleRequest(
@@ -90,7 +95,17 @@ public record SaveArticleRequest(
     string Category,
     string? Date,
     string? Author,
-    JsonElement Body
+    JsonElement Body,
+    string? ContentHtml = null,
+    bool? IsActive = null,
+    bool? ShowOnHome = null,
+    string? MetaTitle = null,
+    string? MetaDescription = null
+);
+
+public record PatchArticleFlagsRequest(
+    bool? IsActive = null,
+    bool? ShowOnHome = null
 );
 
 public record FaqDto(string Q, string A, int Id = 0);

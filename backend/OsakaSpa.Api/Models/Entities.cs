@@ -132,6 +132,11 @@ public class ArticleEntity
     public string Date { get; set; } = ""; // yyyy-MM-dd
     public string Author { get; set; } = "";
     public string BodyJson { get; set; } = "[]";
+    public string? ContentHtml { get; set; }
+    public bool IsActive { get; set; } = true;
+    public bool ShowOnHome { get; set; } = true;
+    public string? MetaTitle { get; set; }
+    public string? MetaDescription { get; set; }
     public int SortOrder { get; set; }
 }
 

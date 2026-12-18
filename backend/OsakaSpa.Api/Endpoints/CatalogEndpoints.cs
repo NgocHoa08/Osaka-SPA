@@ -29,7 +29,7 @@ public static class CatalogEndpoints
             var treatments = await db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var promotions = await db.Promotions.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var testimonials = await db.Testimonials.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
-            var articles = await db.Articles.AsNoTracking().OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
+            var articles = await db.Articles.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
             var faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync(ct);
             var siteSetting = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == 1, ct);
             JsonElement? siteConfig = null;
@@ -115,7 +115,7 @@ public static class CatalogEndpoints
 
         api.MapGet("/articles", async (string? cat, string? q, OsakaDbContext db, CancellationToken ct) =>
         {
-            var list = await db.Articles.AsNoTracking().OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
+            var list = await db.Articles.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
             if (!string.IsNullOrWhiteSpace(cat) && cat != "Tất cả")
                 list = list.Where(a => a.Category == cat).ToList();
             if (!string.IsNullOrWhiteSpace(q))
@@ -125,7 +125,7 @@ public static class CatalogEndpoints
 
         api.MapGet("/articles/{slug}", async (string slug, OsakaDbContext db, CancellationToken ct) =>
         {
-            var item = await db.Articles.AsNoTracking().FirstOrDefaultAsync(x => x.Slug == slug, ct);
+            var item = await db.Articles.AsNoTracking().FirstOrDefaultAsync(x => x.Slug == slug && x.IsActive, ct);
             return item is null ? Results.NotFound() : Results.Ok(item.ToDto());
         });
 
@@ -142,7 +142,7 @@ public static class CatalogEndpoints
 
             var services = await db.ServiceCategories.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var treatments = await db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
-            var articles = await db.Articles.AsNoTracking().OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
+            var articles = await db.Articles.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
 
             var matchedServices = TextSearch.Search(services, q, s =>
             {

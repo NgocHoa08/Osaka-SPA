@@ -321,7 +321,9 @@ export function FavoriteTreatments({ defaultTab = 'massage-tri-lieu' }: { defaul
 /* ================= Blog teaser ================= */
 export function BlogTeaser() {
   const { articles } = useCatalog();
-  const [featured, ...rest] = articles;
+  const homePreferred = articles.filter((a) => a.showOnHome !== false);
+  const displayList = homePreferred.length > 0 ? homePreferred : articles;
+  const [featured, ...rest] = displayList;
   if (!featured) return null;
   return (
     <section className="section blog" id="cam-nang">

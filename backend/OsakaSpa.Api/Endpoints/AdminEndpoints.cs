@@ -23,6 +23,33 @@ public static partial class AdminEndpoints
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")]
     private static partial Regex IsoDateRegex();
 
+    [GeneratedRegex(@"<\s*(script|style|object|embed|form|input|button|textarea|select|meta|link|base)\b[^>]*>[\s\S]*?<\s*/\s*\1\s*>", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousBlockTagRegex();
+
+    [GeneratedRegex(@"<\s*(script|style|object|embed|form|input|button|textarea|select|meta|link|base)\b[^>]*\/?>", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousVoidTagRegex();
+
+    [GeneratedRegex(@"<\s*iframe\b([^>]*)>[\s\S]*?<\s*/\s*iframe\s*>|<\s*iframe\b([^>]*)\/?>", RegexOptions.IgnoreCase)]
+    private static partial Regex IframeTagRegex();
+
+    [GeneratedRegex(@"\bsrc\s*=\s*(?:""([^""]*)""|'([^']*)'|([^\s>]+))", RegexOptions.IgnoreCase)]
+    private static partial Regex SrcAttrRegex();
+
+    [GeneratedRegex(@"\s+on[a-z]+\s*=\s*(?:""[^""]*""|'[^']*'|[^\s>]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex InlineEventAttrRegex();
+
+    [GeneratedRegex(@"(\b(?:href|src)\s*=\s*[""']?)\s*(?:javascript|vbscript|data\s*:\s*text/html)\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex DangerousUrlRegex();
+
+    [GeneratedRegex(@"<[^>]+>")]
+    private static partial Regex HtmlTagRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex MultiSpaceRegex();
+
+    [GeneratedRegex(@"<\s*(img|iframe)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex MediaTagRegex();
+
     private static readonly HashSet<string> ValidArticleCategories = new(StringComparer.Ordinal)
     {
         "Chăm sóc da",
@@ -312,7 +339,7 @@ public static partial class AdminEndpoints
             var scope = await ResolveActiveBranchScopeAsync(user, db, ct);
             if (scope.Unauthorized) return Results.Unauthorized();
 
-            var (error, sanitizedBody, firstSnippet) = ValidateArticleRequest(req);
+            var (error, sanitizedBody, sanitizedHtml, firstSnippet) = ValidateArticleRequest(req);
             if (error is not null) return Results.BadRequest(new { message = error });
 
             var baseSlug = Slugify(string.IsNullOrWhiteSpace(req.Slug) ? req.Title : req.Slug);
@@ -343,6 +370,9 @@ public static partial class AdminEndpoints
                 ? Truncate(firstSnippet, 220)
                 : Truncate(req.Excerpt.Trim(), 600);
 
+            var metaTitle = string.IsNullOrWhiteSpace(req.MetaTitle) ? null : Truncate(req.MetaTitle.Trim(), 250);
+            var metaDescription = string.IsNullOrWhiteSpace(req.MetaDescription) ? null : Truncate(req.MetaDescription.Trim(), 500);
+
             var minSort = await db.Articles.AsNoTracking().Select(a => (int?)a.SortOrder).MinAsync(ct) ?? 1;
             var entity = new ArticleEntity
             {
@@ -355,6 +385,11 @@ public static partial class AdminEndpoints
                 Date = date,
                 Author = string.IsNullOrWhiteSpace(req.Author) ? "Osaka Spa" : req.Author.Trim(),
                 BodyJson = sanitizedBody,
+                ContentHtml = sanitizedHtml,
+                IsActive = req.IsActive ?? true,
+                ShowOnHome = req.ShowOnHome ?? true,
+                MetaTitle = metaTitle,
+                MetaDescription = metaDescription,
                 SortOrder = minSort - 1,
             };
 
@@ -376,20 +411,95 @@ public static partial class AdminEndpoints
             var entity = await db.Articles.FirstOrDefaultAsync(a => a.Slug == slug, ct);
             if (entity is null) return Results.NotFound(new { message = "Không tìm thấy bài viết." });
 
-            var (error, sanitizedBody, firstSnippet) = ValidateArticleRequest(req);
+            var (error, sanitizedBody, sanitizedHtml, firstSnippet) = ValidateArticleRequest(req);
             if (error is not null) return Results.BadRequest(new { message = error });
 
-            entity.Title = req.Title.Trim();
-            entity.Excerpt = string.IsNullOrWhiteSpace(req.Excerpt)
+            var nextTitle = req.Title.Trim();
+            var nextExcerpt = string.IsNullOrWhiteSpace(req.Excerpt)
                 ? Truncate(firstSnippet, 220)
                 : Truncate(req.Excerpt.Trim(), 600);
-            entity.Image = string.IsNullOrWhiteSpace(req.Image) ? entity.Image : req.Image.Trim();
-            entity.ImagePos = string.IsNullOrWhiteSpace(req.ImagePos) ? null : req.ImagePos.Trim();
-            entity.Category = req.Category.Trim();
-            if (!string.IsNullOrWhiteSpace(req.Date) && IsoDateRegex().IsMatch(req.Date.Trim()))
-                entity.Date = req.Date.Trim();
-            entity.Author = string.IsNullOrWhiteSpace(req.Author) ? entity.Author : req.Author.Trim();
+            var nextImage = string.IsNullOrWhiteSpace(req.Image) ? entity.Image : req.Image.Trim();
+            var nextImagePos = string.IsNullOrWhiteSpace(req.ImagePos) ? null : req.ImagePos.Trim();
+            var nextCategory = req.Category.Trim();
+            var nextDate = !string.IsNullOrWhiteSpace(req.Date) && IsoDateRegex().IsMatch(req.Date.Trim())
+                ? req.Date.Trim()
+                : entity.Date;
+            var nextAuthor = string.IsNullOrWhiteSpace(req.Author) ? entity.Author : req.Author.Trim();
+            var nextIsActive = req.IsActive ?? entity.IsActive;
+            var nextShowOnHome = req.ShowOnHome ?? entity.ShowOnHome;
+            var nextMetaTitle = req.MetaTitle is null
+                ? entity.MetaTitle
+                : (string.IsNullOrWhiteSpace(req.MetaTitle) ? null : Truncate(req.MetaTitle.Trim(), 250));
+            var nextMetaDesc = req.MetaDescription is null
+                ? entity.MetaDescription
+                : (string.IsNullOrWhiteSpace(req.MetaDescription) ? null : Truncate(req.MetaDescription.Trim(), 500));
+
+            var requestedSlug = string.IsNullOrWhiteSpace(req.Slug) ? slug : Slugify(req.Slug);
+            if (requestedSlug.Length < 2)
+                return Results.BadRequest(new { message = "Đường dẫn (slug) bài viết không hợp lệ." });
+
+            if (!string.Equals(requestedSlug, slug, StringComparison.Ordinal))
+            {
+                if (await db.Articles.AsNoTracking().AnyAsync(a => a.Slug == requestedSlug, ct))
+                    return Results.Conflict(new { message = $"Đường dẫn bài viết '{requestedSlug}' đã tồn tại." });
+
+                var replacement = new ArticleEntity
+                {
+                    Slug = requestedSlug,
+                    Title = nextTitle,
+                    Excerpt = nextExcerpt,
+                    Image = nextImage,
+                    ImagePos = nextImagePos,
+                    Category = nextCategory,
+                    Date = nextDate,
+                    Author = nextAuthor,
+                    BodyJson = sanitizedBody,
+                    ContentHtml = sanitizedHtml,
+                    IsActive = nextIsActive,
+                    ShowOnHome = nextShowOnHome,
+                    MetaTitle = nextMetaTitle,
+                    MetaDescription = nextMetaDesc,
+                    SortOrder = entity.SortOrder,
+                };
+                db.Articles.Remove(entity);
+                db.Articles.Add(replacement);
+                await db.SaveChangesAsync(ct);
+                return Results.Ok(replacement.ToDto());
+            }
+
+            entity.Title = nextTitle;
+            entity.Excerpt = nextExcerpt;
+            entity.Image = nextImage;
+            entity.ImagePos = nextImagePos;
+            entity.Category = nextCategory;
+            entity.Date = nextDate;
+            entity.Author = nextAuthor;
             entity.BodyJson = sanitizedBody;
+            entity.ContentHtml = sanitizedHtml;
+            entity.IsActive = nextIsActive;
+            entity.ShowOnHome = nextShowOnHome;
+            entity.MetaTitle = nextMetaTitle;
+            entity.MetaDescription = nextMetaDesc;
+
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(entity.ToDto());
+        });
+
+        admin.MapPatch("/articles/{slug}/flags", async (
+            string slug,
+            PatchArticleFlagsRequest req,
+            ClaimsPrincipal user,
+            OsakaDbContext db,
+            CancellationToken ct) =>
+        {
+            var scope = await ResolveActiveBranchScopeAsync(user, db, ct);
+            if (scope.Unauthorized) return Results.Unauthorized();
+
+            var entity = await db.Articles.FirstOrDefaultAsync(a => a.Slug == slug, ct);
+            if (entity is null) return Results.NotFound(new { message = "Không tìm thấy bài viết." });
+
+            if (req.IsActive.HasValue) entity.IsActive = req.IsActive.Value;
+            if (req.ShowOnHome.HasValue) entity.ShowOnHome = req.ShowOnHome.Value;
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(entity.ToDto());
@@ -602,56 +712,113 @@ public static partial class AdminEndpoints
         });
     }
 
-    private static (string? Error, string BodyJson, string FirstSnippet) ValidateArticleRequest(SaveArticleRequest req)
+    private static (string? Error, string BodyJson, string? ContentHtml, string FirstSnippet) ValidateArticleRequest(SaveArticleRequest req)
     {
         var title = (req.Title ?? "").Trim();
         if (title.Length < 4 || title.Length > 300)
-            return ("Tiêu đề bài viết phải từ 4 đến 300 ký tự.", "[]", "");
+            return ("Tiêu đề bài viết phải từ 4 đến 300 ký tự.", "[]", null, "");
 
         var category = (req.Category ?? "").Trim();
         if (!ValidArticleCategories.Contains(category))
-            return ("Chuyên mục bài viết không hợp lệ.", "[]", "");
+            return ("Danh mục bài viết không hợp lệ.", "[]", null, "");
 
         if (req.Image is not null && req.Image.Trim().Length > 300)
-            return ("Đường dẫn ảnh bìa tối đa 300 ký tự.", "[]", "");
+            return ("Đường dẫn ảnh đại diện tối đa 300 ký tự.", "[]", null, "");
 
-        if (req.Body.ValueKind != JsonValueKind.Array)
-            return ("Nội dung bài viết phải gồm ít nhất 1 khối nội dung.", "[]", "");
+        if (req.MetaTitle is not null && req.MetaTitle.Trim().Length > 250)
+            return ("Thẻ tiêu đề (Meta Title) tối đa 250 ký tự.", "[]", null, "");
 
+        if (req.MetaDescription is not null && req.MetaDescription.Trim().Length > 500)
+            return ("Thẻ mô tả (Meta Description) tối đa 500 ký tự.", "[]", null, "");
+
+        // 1. Parse optional structured Body blocks
         var cleaned = new List<object>();
         string firstSnippet = "";
 
-        foreach (var el in req.Body.EnumerateArray())
+        if (req.Body.ValueKind == JsonValueKind.Array)
         {
-            if (el.ValueKind != JsonValueKind.Object) continue;
-            var type = el.TryGetProperty("type", out var tProp) ? (tProp.GetString() ?? "").Trim().ToLowerInvariant() : "";
-            if (type is "h1" or "h2" or "h3" or "p" or "quote")
+            foreach (var el in req.Body.EnumerateArray())
             {
-                var text = el.TryGetProperty("text", out var txtProp) ? (txtProp.GetString() ?? "").Trim() : "";
-                if (text.Length == 0) continue;
-                cleaned.Add(new { type, text });
-                if (firstSnippet.Length == 0 && type == "p") firstSnippet = text;
-            }
-            else if (type == "ul")
-            {
-                if (!el.TryGetProperty("items", out var itemsProp) || itemsProp.ValueKind != JsonValueKind.Array)
-                    continue;
-                var items = itemsProp.EnumerateArray()
-                    .Where(x => x.ValueKind == JsonValueKind.String)
-                    .Select(x => (x.GetString() ?? "").Trim())
-                    .Where(x => x.Length > 0)
-                    .ToList();
-                if (items.Count == 0) continue;
-                cleaned.Add(new { type = "ul", items });
-                if (firstSnippet.Length == 0) firstSnippet = string.Join(" · ", items);
+                if (el.ValueKind != JsonValueKind.Object) continue;
+                var type = el.TryGetProperty("type", out var tProp) ? (tProp.GetString() ?? "").Trim().ToLowerInvariant() : "";
+                if (type is "h1" or "h2" or "h3" or "p" or "quote")
+                {
+                    var text = el.TryGetProperty("text", out var txtProp) ? (txtProp.GetString() ?? "").Trim() : "";
+                    if (text.Length == 0) continue;
+                    cleaned.Add(new { type, text });
+                    if (firstSnippet.Length == 0 && type == "p") firstSnippet = text;
+                }
+                else if (type == "ul")
+                {
+                    if (!el.TryGetProperty("items", out var itemsProp) || itemsProp.ValueKind != JsonValueKind.Array)
+                        continue;
+                    var items = itemsProp.EnumerateArray()
+                        .Where(x => x.ValueKind == JsonValueKind.String)
+                        .Select(x => (x.GetString() ?? "").Trim())
+                        .Where(x => x.Length > 0)
+                        .ToList();
+                    if (items.Count == 0) continue;
+                    cleaned.Add(new { type = "ul", items });
+                    if (firstSnippet.Length == 0) firstSnippet = string.Join(" · ", items);
+                }
             }
         }
 
-        if (cleaned.Count == 0)
-            return ("Bài viết cần có ít nhất 1 khối nội dung (Heading 1, Heading 2, đoạn văn hoặc danh sách).", "[]", "");
+        // 2. Parse optional rich HTML content
+        string? sanitizedHtml = null;
+        if (!string.IsNullOrWhiteSpace(req.ContentHtml))
+        {
+            var cleanedHtml = SanitizeRichHtml(req.ContentHtml);
+            var plainText = ExtractPlainText(cleanedHtml);
+            var hasMedia = MediaTagRegex().IsMatch(cleanedHtml);
+
+            if (plainText.Length > 0 || hasMedia)
+            {
+                sanitizedHtml = cleanedHtml;
+                if (firstSnippet.Length == 0)
+                    firstSnippet = plainText.Length > 0 ? plainText : title;
+                if (cleaned.Count == 0 && plainText.Length > 0)
+                    cleaned.Add(new { type = "p", text = Truncate(plainText, 400) });
+            }
+        }
+
+        if (cleaned.Count == 0 && string.IsNullOrEmpty(sanitizedHtml))
+            return ("Vui lòng nhập nội dung bài viết.", "[]", null, "");
 
         if (firstSnippet.Length == 0) firstSnippet = title;
-        return (null, JsonSerializer.Serialize(cleaned, SseJsonOpts), firstSnippet);
+        return (null, JsonSerializer.Serialize(cleaned, SseJsonOpts), sanitizedHtml, firstSnippet);
+    }
+
+    private static string SanitizeRichHtml(string rawHtml)
+    {
+        var html = DangerousBlockTagRegex().Replace(rawHtml, "");
+        html = DangerousVoidTagRegex().Replace(html, "");
+        html = IframeTagRegex().Replace(html, m =>
+        {
+            var attrs = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            var srcMatch = SrcAttrRegex().Match(attrs);
+            if (!srcMatch.Success) return "";
+            var src = (srcMatch.Groups[1].Success ? srcMatch.Groups[1].Value
+                : srcMatch.Groups[2].Success ? srcMatch.Groups[2].Value
+                : srcMatch.Groups[3].Value).Trim();
+            var allowed =
+                src.StartsWith("https://www.youtube.com/embed/", StringComparison.OrdinalIgnoreCase) ||
+                src.StartsWith("https://www.youtube-nocookie.com/embed/", StringComparison.OrdinalIgnoreCase) ||
+                src.StartsWith("https://player.vimeo.com/video/", StringComparison.OrdinalIgnoreCase);
+            if (!allowed) return "";
+            var safeSrc = System.Net.WebUtility.HtmlEncode(src);
+            return $"<iframe src=\"{safeSrc}\" frameborder=\"0\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowfullscreen loading=\"lazy\"></iframe>";
+        });
+        html = InlineEventAttrRegex().Replace(html, "");
+        html = DangerousUrlRegex().Replace(html, "$1#blocked:");
+        return html.Trim();
+    }
+
+    private static string ExtractPlainText(string html)
+    {
+        var noTags = HtmlTagRegex().Replace(html, " ");
+        var decoded = System.Net.WebUtility.HtmlDecode(noTags);
+        return MultiSpaceRegex().Replace(decoded, " ").Trim();
     }
 
     private static string Slugify(string raw)

@@ -16,7 +16,7 @@ partial class OsakaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218032500_AddMediaAssets";
+    public override string LastMigrationId => "20261218041000_AddArticleRichFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -97,6 +97,9 @@ partial class OsakaDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
 
+                b.Property<string>("ContentHtml")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Date")
                     .IsRequired()
                     .HasMaxLength(10)
@@ -115,6 +118,24 @@ partial class OsakaDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ImagePos")
                     .HasMaxLength(64)
                     .HasColumnType("nvarchar(64)");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
+
+                b.Property<string>("MetaDescription")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("MetaTitle")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<bool>("ShowOnHome")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bit")
+                    .HasDefaultValue(true);
 
                 b.Property<int>("SortOrder")
                     .HasColumnType("int");

@@ -43,6 +43,11 @@ public static class DbSeeder
                     );
                     CREATE INDEX IF NOT EXISTS "IX_MediaAssets_Folder" ON "MediaAssets" ("Folder");
                     CREATE INDEX IF NOT EXISTS "IX_MediaAssets_CreatedAt" ON "MediaAssets" ("CreatedAt");
+                    ALTER TABLE "Articles" ADD COLUMN IF NOT EXISTS "ContentHtml" text;
+                    ALTER TABLE "Articles" ADD COLUMN IF NOT EXISTS "IsActive" boolean NOT NULL DEFAULT true;
+                    ALTER TABLE "Articles" ADD COLUMN IF NOT EXISTS "ShowOnHome" boolean NOT NULL DEFAULT true;
+                    ALTER TABLE "Articles" ADD COLUMN IF NOT EXISTS "MetaTitle" varchar(250);
+                    ALTER TABLE "Articles" ADD COLUMN IF NOT EXISTS "MetaDescription" varchar(500);
                     """, ct);
             }
         }

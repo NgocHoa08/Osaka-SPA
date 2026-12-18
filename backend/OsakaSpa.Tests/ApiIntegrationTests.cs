@@ -801,4 +801,98 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
         Assert.Equal(HttpStatusCode.OK, delRes.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(uploaded.Url)).StatusCode);
     }
+
+    [Fact]
+    public async Task AdminArticles_RichHtml_SanitizesXss_HonorsVisibilityFlags_AndSeoMeta()
+    {
+        var login = await LoginAsAsync("admin", "OsakaSpa@2026");
+        var emptyBody = System.Text.Json.JsonDocument.Parse("[]").RootElement;
+
+        // 1. Create article with rich HTML (including dangerous script/onclick that must be stripped) + IsActive=false + SEO meta
+        var createRes = await _client.SendAsync(Authed(
+            HttpMethod.Post,
+            "/api/admin/articles",
+            login.Token,
+            new SaveArticleRequest(
+                Slug: "bi-quyet-cham-da-mua-dong",
+                Title: "Bí quyết chăm da mùa đông chuẩn Nhật",
+                Excerpt: "Hướng dẫn giữ ẩm sâu cho làn da hanh khô.",
+                Image: "/assets/figma/b6776fcb410ebdce.png",
+                ImagePos: null,
+                Category: "Chăm sóc da",
+                Date: "2026-12-18",
+                Author: "Osaka Spa",
+                Body: emptyBody,
+                ContentHtml: "<h2>Quy trình 3 bước</h2><p onclick=\"alert(1)\">Dưỡng ẩm chuyên sâu <strong>mỗi ngày</strong>.</p><script>evil()</script><a href=\"javascript:alert(2)\">Bad</a><iframe src=\"https://www.youtube.com/embed/dQw4w9WgXcQ\"></iframe><iframe src=\"https://evil.example/x\"></iframe>",
+                IsActive: false,
+                ShowOnHome: false,
+                MetaTitle: "Chăm da mùa đông | Osaka Spa",
+                MetaDescription: "Bí quyết dưỡng ẩm chuyên sâu chuẩn Nhật tại Osaka Spa.")));
+        Assert.Equal(HttpStatusCode.Created, createRes.StatusCode);
+        var created = await createRes.Content.ReadFromJsonAsync<ArticleDto>();
+        Assert.NotNull(created);
+        Assert.Equal("bi-quyet-cham-da-mua-dong", created!.Slug);
+        Assert.False(created.IsActive);
+        Assert.False(created.ShowOnHome);
+        Assert.Equal("Chăm da mùa đông | Osaka Spa", created.MetaTitle);
+        Assert.Equal("Bí quyết dưỡng ẩm chuyên sâu chuẩn Nhật tại Osaka Spa.", created.MetaDescription);
+        Assert.Contains("<h2>Quy trình 3 bước</h2>", created.ContentHtml!);
+        Assert.DoesNotContain("<script", created.ContentHtml!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("onclick=", created.ContentHtml!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("javascript:", created.ContentHtml!, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("youtube.com/embed/dQw4w9WgXcQ", created.ContentHtml!);
+        Assert.DoesNotContain("evil.example", created.ContentHtml!);
+
+        // 2. Inactive article is hidden from public endpoints, visible in admin list
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/articles/{created.Slug}")).StatusCode);
+        var publicList = await _client.GetFromJsonAsync<List<ArticleDto>>("/api/articles");
+        Assert.DoesNotContain(publicList!, a => a.Slug == created.Slug);
+        var adminList = await (await _client.SendAsync(Authed(HttpMethod.Get, "/api/admin/articles", login.Token)))
+            .Content.ReadFromJsonAsync<List<ArticleDto>>();
+        Assert.Contains(adminList!, a => a.Slug == created.Slug && !a.IsActive);
+
+        // 3. Toggle flags via PATCH -> becomes publicly visible & ShowOnHome=true
+        var patchRes = await _client.SendAsync(Authed(
+            HttpMethod.Patch,
+            $"/api/admin/articles/{created.Slug}/flags",
+            login.Token,
+            new PatchArticleFlagsRequest(IsActive: true, ShowOnHome: true)));
+        Assert.Equal(HttpStatusCode.OK, patchRes.StatusCode);
+        var patched = await patchRes.Content.ReadFromJsonAsync<ArticleDto>();
+        Assert.True(patched!.IsActive);
+        Assert.True(patched.ShowOnHome);
+
+        var pubFetched = await _client.GetFromJsonAsync<ArticleDto>($"/api/articles/{created.Slug}");
+        Assert.Equal("Chăm da mùa đông | Osaka Spa", pubFetched!.MetaTitle);
+
+        // 4. Rename slug via PUT
+        var putRes = await _client.SendAsync(Authed(
+            HttpMethod.Put,
+            $"/api/admin/articles/{created.Slug}",
+            login.Token,
+            new SaveArticleRequest(
+                Slug: "cham-da-mua-dong-nhat-ban",
+                Title: "Bí quyết chăm da mùa đông chuẩn Nhật",
+                Excerpt: "Hướng dẫn giữ ẩm sâu.",
+                Image: "/assets/figma/b6776fcb410ebdce.png",
+                ImagePos: null,
+                Category: "Chăm sóc da",
+                Date: "2026-12-18",
+                Author: "Osaka Spa",
+                Body: emptyBody,
+                ContentHtml: "<h1>Tiêu đề mới</h1><p>Đã đổi URL slug.</p>",
+                IsActive: true,
+                ShowOnHome: false,
+                MetaTitle: "SEO Mới",
+                MetaDescription: "Mô tả SEO mới.")));
+        Assert.Equal(HttpStatusCode.OK, putRes.StatusCode);
+        var renamed = await putRes.Content.ReadFromJsonAsync<ArticleDto>();
+        Assert.Equal("cham-da-mua-dong-nhat-ban", renamed!.Slug);
+        Assert.False(renamed.ShowOnHome);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/articles/{created.Slug}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/articles/{renamed.Slug}")).StatusCode);
+
+        // Cleanup
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/articles/{renamed.Slug}", login.Token))).StatusCode);
+    }
 }

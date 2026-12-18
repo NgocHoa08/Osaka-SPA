@@ -20,6 +20,11 @@ export interface Article {
   date: string; // ISO
   author: string;
   body: Block[];
+  contentHtml?: string | null;
+  isActive?: boolean;
+  showOnHome?: boolean;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
 }
 
 export const articles: Article[] = [
@@ -237,12 +242,13 @@ export function relatedArticles(current: Article, limit = 3, list: Article[] = a
   return [...others].sort((a, b) => score(b) - score(a) || b.date.localeCompare(a.date)).slice(0, limit);
 }
 
-export const readingTime = (a: Pick<Article, 'body'>) => {
-  const words = a.body
-    .map((b) => (b.type === 'ul' ? b.items.join(' ') : b.text))
-    .join(' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+export const readingTime = (a: Pick<Article, 'body' | 'contentHtml'>) => {
+  const rawText =
+    a.contentHtml && a.contentHtml.trim()
+      ? a.contentHtml
+          .replace(/<\s*(script|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, ' ')
+          .replace(/<[^>]+>/g, ' ')
+      : a.body.map((b) => (b.type === 'ul' ? b.items.join(' ') : b.text)).join(' ');
+  const words = rawText.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 };

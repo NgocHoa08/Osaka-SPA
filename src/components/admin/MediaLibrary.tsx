@@ -615,7 +615,7 @@ export function MediaLibraryModal({
   initialValue?: string;
   defaultFolder?: 'all' | MediaFolder;
   uploadFolderDefault?: MediaFolder;
-  onSelect: (url: string) => void;
+  onSelect: (url: string, item?: { title?: string }) => void;
   onClose: () => void;
   onAuthError?: (err: unknown) => boolean;
   toast?: (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -663,7 +663,7 @@ export function MediaLibraryModal({
           initialValue={initialValue}
           defaultFolder={defaultFolder}
           uploadFolderDefault={uploadFolderDefault}
-          onSelect={(url) => onSelect(url)}
+          onSelect={(url, item) => onSelect(url, item)}
           onClose={onClose}
           onAuthError={onAuthError}
           toast={toast}

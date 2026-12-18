@@ -1,94 +1,34 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { img } from '../../assets';
-import { Button } from '../ui';
 import {
   articleCategories,
   articleCategoryOptions,
-  readingTime,
   slugifyVietnamese,
   type Article,
   type ArticleCategory,
-  type Block,
 } from '../../data/articles';
 import { api, ApiError } from '../../lib/api';
 import { formatDateVn, toIsoDate } from '../../lib/format';
+import { blocksToHtml, countArticleHeadings, stripHtmlToText } from '../../lib/sanitizeHtml';
 import { MediaPicker } from './MediaLibrary';
-
-type BlockKind = Block['type'];
-
-interface EditorBlock {
-  uid: string;
-  type: BlockKind;
-  text: string;
-}
+import { RichTextEditor } from './RichTextEditor';
 
 interface EditorState {
   mode: 'create' | 'edit';
   originalSlug?: string;
+  category: '' | ArticleCategory;
   title: string;
+  image: string;
+  excerpt: string;
+  contentHtml: string;
+  isActive: boolean;
+  showOnHome: boolean;
   slug: string;
   slugTouched: boolean;
-  category: ArticleCategory;
+  metaTitle: string;
+  metaDescription: string;
   date: string;
   author: string;
-  excerpt: string;
-  image: string;
-  blocks: EditorBlock[];
-}
-
-const BLOCK_TYPES: { type: BlockKind; short: string; label: string; placeholder: string }[] = [
-  { type: 'h1', short: 'H1', label: 'Heading 1', placeholder: 'Nhập tiêu đề lớn Heading 1...' },
-  { type: 'h2', short: 'H2', label: 'Heading 2', placeholder: 'Nhập tiêu đề mục Heading 2...' },
-  { type: 'h3', short: 'H3', label: 'Heading 3', placeholder: 'Nhập tiêu đề phụ Heading 3...' },
-  { type: 'p', short: 'Đoạn văn', label: 'Đoạn văn', placeholder: 'Nhập nội dung đoạn văn...' },
-  { type: 'ul', short: 'Danh sách', label: 'Danh sách', placeholder: 'Mỗi dòng là một ý gạch đầu dòng...' },
-  { type: 'quote', short: 'Trích dẫn', label: 'Trích dẫn', placeholder: 'Nhập câu trích dẫn nổi bật...' },
-];
-
-let uidCounter = 1;
-const nextUid = () => `blk-${Date.now()}-${uidCounter++}`;
-
-function toEditorBlocks(body: Block[]): EditorBlock[] {
-  if (!body.length) {
-    return [
-      { uid: nextUid(), type: 'h1', text: '' },
-      { uid: nextUid(), type: 'p', text: '' },
-    ];
-  }
-  return body.map((b) => ({
-    uid: nextUid(),
-    type: b.type,
-    text: b.type === 'ul' ? b.items.join('\n') : b.text,
-  }));
-}
-
-function toPayloadBlocks(blocks: EditorBlock[]): Block[] {
-  const out: Block[] = [];
-  for (const b of blocks) {
-    if (b.type === 'ul') {
-      const items = b.text
-        .split('\n')
-        .map((line) => line.replace(/^[-•*]\s*/, '').trim())
-        .filter(Boolean);
-      if (items.length) out.push({ type: 'ul', items });
-    } else {
-      const text = b.text.trim();
-      if (text) out.push({ type: b.type, text });
-    }
-  }
-  return out;
-}
-
-function headingStats(body: Block[]) {
-  let h1 = 0;
-  let h2 = 0;
-  let h3 = 0;
-  for (const b of body) {
-    if (b.type === 'h1') h1++;
-    else if (b.type === 'h2') h2++;
-    else if (b.type === 'h3') h3++;
-  }
-  return { h1, h2, h3 };
 }
 
 interface ArticleManagerProps {
@@ -115,8 +55,8 @@ export function ArticleManager({
   const [catFilter, setCatFilter] = useState<string>('Tất cả');
   const [searchQ, setSearchQ] = useState('');
   const [editor, setEditor] = useState<EditorState | null>(null);
-  const [viewMode, setViewMode] = useState<'split' | 'edit' | 'preview'>('split');
   const [saving, setSaving] = useState(false);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   const filteredArticles = useMemo(() => {
@@ -135,23 +75,21 @@ export function ArticleManager({
 
   const openCreate = () => {
     setErrorMsg('');
-    setViewMode('split');
     setEditor({
       mode: 'create',
+      category: '',
       title: '',
+      image: '',
+      excerpt: '',
+      contentHtml: '',
+      isActive: true,
+      showOnHome: false,
       slug: '',
       slugTouched: false,
-      category: 'Chăm sóc da',
+      metaTitle: '',
+      metaDescription: '',
       date: toIsoDate(new Date()),
       author: defaultAuthor || 'Osaka Spa',
-      excerpt: '',
-      image: img.blogFeatured,
-      blocks: [
-        { uid: nextUid(), type: 'p', text: '' },
-        { uid: nextUid(), type: 'h1', text: '' },
-        { uid: nextUid(), type: 'h2', text: '' },
-        { uid: nextUid(), type: 'p', text: '' },
-      ],
     });
   };
 
@@ -170,63 +108,25 @@ export function ArticleManager({
 
   const openEdit = (article: Article) => {
     setErrorMsg('');
-    setViewMode('split');
+    const initialHtml = article.contentHtml?.trim()
+      ? article.contentHtml
+      : blocksToHtml(article.body);
     setEditor({
       mode: 'edit',
       originalSlug: article.slug,
+      category: article.category,
       title: article.title,
+      image: article.image,
+      excerpt: article.excerpt,
+      contentHtml: initialHtml,
+      isActive: article.isActive ?? true,
+      showOnHome: article.showOnHome ?? true,
       slug: article.slug,
       slugTouched: true,
-      category: article.category,
+      metaTitle: article.metaTitle ?? '',
+      metaDescription: article.metaDescription ?? '',
       date: article.date,
       author: article.author,
-      excerpt: article.excerpt,
-      image: article.image,
-      blocks: toEditorBlocks(article.body),
-    });
-  };
-
-  const addBlock = (type: BlockKind, afterIndex?: number) => {
-    setEditor((prev) => {
-      if (!prev) return prev;
-      const item: EditorBlock = { uid: nextUid(), type, text: '' };
-      const blocks = [...prev.blocks];
-      if (afterIndex === undefined) blocks.push(item);
-      else blocks.splice(afterIndex + 1, 0, item);
-      return { ...prev, blocks };
-    });
-  };
-
-  const updateBlock = (uid: string, patch: Partial<EditorBlock>) => {
-    setEditor((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        blocks: prev.blocks.map((b) => (b.uid === uid ? { ...b, ...patch } : b)),
-      };
-    });
-  };
-
-  const moveBlock = (index: number, delta: -1 | 1) => {
-    setEditor((prev) => {
-      if (!prev) return prev;
-      const target = index + delta;
-      if (target < 0 || target >= prev.blocks.length) return prev;
-      const blocks = [...prev.blocks];
-      const [moved] = blocks.splice(index, 1);
-      blocks.splice(target, 0, moved);
-      return { ...prev, blocks };
-    });
-  };
-
-  const removeBlock = (uid: string) => {
-    setEditor((prev) => {
-      if (!prev) return prev;
-      const remaining = prev.blocks.filter((b) => b.uid !== uid);
-      return {
-        ...prev,
-        blocks: remaining.length ? remaining : [{ uid: nextUid(), type: 'p', text: '' }],
-      };
     });
   };
 
@@ -234,35 +134,46 @@ export function ArticleManager({
     e.preventDefault();
     if (!editor) return;
     setErrorMsg('');
-    const body = toPayloadBlocks(editor.blocks);
-    if (!editor.title.trim() || editor.title.trim().length < 4) {
+
+    if (!editor.category) {
+      setErrorMsg('Vui lòng chọn danh mục bài viết.');
+      return;
+    }
+    if (editor.title.trim().length < 4) {
       setErrorMsg('Tiêu đề bài viết cần ít nhất 4 ký tự.');
       return;
     }
-    if (!body.length) {
-      setErrorMsg('Vui lòng nhập nội dung cho ít nhất 1 khối (Heading 1, Heading 2, đoạn văn hoặc danh sách).');
+    const plain = stripHtmlToText(editor.contentHtml);
+    const hasMedia = /<\s*(img|iframe)\b/i.test(editor.contentHtml);
+    if (!plain && !hasMedia) {
+      setErrorMsg('Vui lòng nhập nội dung bài viết.');
       return;
     }
 
     setSaving(true);
     try {
       const payload = {
-        slug: editor.mode === 'create' && editor.slug.trim() ? editor.slug.trim() : undefined,
+        slug: editor.slug.trim() ? slugifyVietnamese(editor.slug.trim()) : undefined,
         title: editor.title.trim(),
         excerpt: editor.excerpt.trim() || undefined,
         image: editor.image.trim() || img.blogFeatured,
         category: editor.category,
         date: editor.date,
         author: editor.author.trim() || 'Osaka Spa',
-        body,
+        body: [],
+        contentHtml: editor.contentHtml,
+        isActive: editor.isActive,
+        showOnHome: editor.showOnHome,
+        metaTitle: editor.metaTitle.trim() || null,
+        metaDescription: editor.metaDescription.trim() || null,
       };
 
       if (editor.mode === 'create') {
         const created = await api.adminCreateArticle(payload);
-        toast(`Đã đăng bài viết "${created.title}" lên Cẩm nang!`);
+        toast(`Đã thêm bài viết "${created.title}"!`);
       } else if (editor.originalSlug) {
         const updated = await api.adminUpdateArticle(editor.originalSlug, payload);
-        toast(`Đã cập nhật bài viết "${updated.title}"`);
+        toast(`Đã cập nhật bài viết "${updated.title}"!`);
       }
 
       await onRefresh();
@@ -273,6 +184,31 @@ export function ArticleManager({
       }
     } finally {
       setSaving(false);
+    }
+  };
+
+  const onToggleFlag = async (article: Article, field: 'isActive' | 'showOnHome') => {
+    const key = `${article.slug}:${field}`;
+    const nextVal = !(article[field] ?? true);
+    setTogglingKey(key);
+    try {
+      await api.adminPatchArticleFlags(article.slug, { [field]: nextVal });
+      toast(
+        field === 'isActive'
+          ? nextVal
+            ? `Đã bật hiển thị bài "${article.title}"`
+            : `Đã ẩn bài "${article.title}" khỏi website`
+          : nextVal
+            ? `Đã ghim bài "${article.title}" ra trang chủ`
+            : `Đã bỏ ghim bài "${article.title}" khỏi trang chủ`,
+      );
+      await onRefresh();
+    } catch (err) {
+      if (!onAuthError(err)) {
+        toast(err instanceof ApiError ? err.message : 'Không thể cập nhật trạng thái bài viết.', 'error');
+      }
+    } finally {
+      setTogglingKey(null);
     }
   };
 
@@ -289,380 +225,306 @@ export function ArticleManager({
     }
   };
 
-  const previewBlocks = useMemo(() => (editor ? toPayloadBlocks(editor.blocks) : []), [editor]);
-  const previewOutline = useMemo(
-    () =>
-      previewBlocks.filter(
-        (b): b is { type: 'h1' | 'h2' | 'h3'; text: string } =>
-          b.type === 'h1' || b.type === 'h2' || b.type === 'h3',
-      ),
-    [previewBlocks],
-  );
-
-  // ================= EDITOR WORKSPACE =================
+  // ================= SIMPLE HORIZONTAL EDITOR VIEW =================
   if (editor) {
     return (
-      <div className="art-editor">
-        <div className="art-editor__topbar">
-          <div className="toolbar__group">
-            <button type="button" className="btn btn--outline" onClick={() => setEditor(null)}>
-              ← Danh sách bài viết
-            </button>
-            <h2 className="display gold-text" style={{ fontSize: 28, margin: 0 }}>
-              {editor.mode === 'create' ? 'Viết bài Cẩm nang mới' : 'Chỉnh sửa bài viết Cẩm nang'}
-            </h2>
-          </div>
-          <div className="art-view-switch" role="group" aria-label="Chế độ hiển thị trình soạn thảo">
-            <button
-              type="button"
-              className={`branch-chip ${viewMode === 'edit' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('edit')}
-            >
-              Soạn thảo
-            </button>
-            <button
-              type="button"
-              className={`branch-chip ${viewMode === 'split' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('split')}
-            >
-              Chia đôi
-            </button>
-            <button
-              type="button"
-              className={`branch-chip ${viewMode === 'preview' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('preview')}
-            >
-              Xem trước
-            </button>
-          </div>
+      <div className="art-editor art-editor--simple">
+        {/* Centered Header Banner */}
+        <div className="art-form-banner">
+          <h1>{editor.mode === 'create' ? 'THÊM MỚI BÀI VIẾT' : 'CHỈNH SỬA BÀI VIẾT'}</h1>
         </div>
 
-        <form onSubmit={onSubmit} className={`art-workspace art-workspace--${viewMode}`}>
-          {viewMode !== 'preview' && (
-            <div className="art-pane art-pane--form">
-              <div className="art-card">
-                <h3 className="art-card__title">1. Thông tin bài viết</h3>
-                <div className="art-meta-grid">
-                  <label className="cfg-field art-meta-grid__full">
-                    <span>Tiêu đề bài viết (H1 chính)*</span>
-                    <input
-                      className="input art-title-input"
-                      placeholder="VD: Bí quyết chăm sóc da chuẩn Nhật tại nhà..."
-                      value={editor.title}
-                      onChange={(e) => {
-                        const title = e.target.value;
-                        setEditor((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                title,
-                                slug:
-                                  prev.mode === 'create' && !prev.slugTouched
-                                    ? slugifyVietnamese(title)
-                                    : prev.slug,
-                              }
-                            : prev,
-                        );
-                      }}
-                      required
-                    />
-                  </label>
+        {/* Top Back Button */}
+        <div className="art-form-topbar">
+          <button
+            type="button"
+            className="art-form-list-btn"
+            onClick={() => setEditor(null)}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none" />
+              <circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Danh sách bài viết</span>
+          </button>
 
-                  <label className="cfg-field">
-                    <span>Đường dẫn URL (/cam-nang/...)</span>
-                    <input
-                      className="input"
-                      placeholder="tu-dong-tao-tu-tieu-de"
-                      value={editor.slug}
-                      disabled={editor.mode === 'edit'}
-                      onChange={(e) =>
-                        setEditor((prev) =>
-                          prev ? { ...prev, slug: e.target.value, slugTouched: true } : prev,
-                        )
-                      }
-                    />
-                  </label>
+          {editor.mode === 'edit' && editor.originalSlug && (
+            <a
+              href={`/cam-nang/${editor.originalSlug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn--outline"
+            >
+              Xem bài trên web ↗
+            </a>
+          )}
+        </div>
 
-                  <label className="cfg-field">
-                    <span>Chuyên mục*</span>
-                    <select
-                      className="select"
-                      style={{ height: 38 }}
-                      value={editor.category}
-                      onChange={(e) =>
-                        setEditor((prev) =>
-                          prev ? { ...prev, category: e.target.value as ArticleCategory } : prev,
-                        )
-                      }
-                    >
-                      {articleCategoryOptions.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+        {/* Clean Horizontal Label–Control Form */}
+        <form onSubmit={onSubmit} className="art-form-card" noValidate>
+          {/* 1. Danh mục bài viết */}
+          <div className="art-form-row">
+            <label htmlFor="art-category" className="art-form-label">
+              Danh mục bài viết
+            </label>
+            <div className="art-form-control">
+              <select
+                id="art-category"
+                className="art-form-input"
+                value={editor.category}
+                onChange={(e) =>
+                  setEditor((prev) =>
+                    prev ? { ...prev, category: e.target.value as '' | ArticleCategory } : prev,
+                  )
+                }
+                required
+              >
+                <option value="">Chọn danh mục bài viết</option>
+                {articleCategoryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
-                  <label className="cfg-field">
-                    <span>Ngày đăng</span>
-                    <input
-                      className="input"
-                      type="date"
-                      value={editor.date}
-                      onChange={(e) =>
-                        setEditor((prev) => (prev ? { ...prev, date: e.target.value } : prev))
-                      }
-                    />
-                  </label>
+          {/* 2. Tiêu đề */}
+          <div className="art-form-row">
+            <label htmlFor="art-title" className="art-form-label">
+              Tiêu đề
+            </label>
+            <div className="art-form-control">
+              <input
+                id="art-title"
+                className="art-form-input"
+                placeholder="Nhập tiêu đề bài viết..."
+                value={editor.title}
+                onChange={(e) => {
+                  const title = e.target.value;
+                  setEditor((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          title,
+                          slug:
+                            prev.mode === 'create' && !prev.slugTouched
+                              ? slugifyVietnamese(title)
+                              : prev.slug,
+                        }
+                      : prev,
+                  );
+                }}
+                required
+              />
+            </div>
+          </div>
 
-                  <label className="cfg-field">
-                    <span>Tác giả</span>
-                    <input
-                      className="input"
-                      value={editor.author}
-                      onChange={(e) =>
-                        setEditor((prev) => (prev ? { ...prev, author: e.target.value } : prev))
-                      }
-                    />
-                  </label>
+          {/* 3. Ảnh đại diện */}
+          <div className="art-form-row art-form-row--top">
+            <span className="art-form-label">Ảnh đại diện</span>
+            <div className="art-form-control">
+              <MediaPicker
+                theme="light"
+                defaultFolder="articles"
+                uploadFolder="articles"
+                allowEmpty
+                value={editor.image}
+                onChange={(url) =>
+                  setEditor((prev) => (prev ? { ...prev, image: url } : prev))
+                }
+                onAuthError={onAuthError}
+                toast={toast}
+              />
+              <p className="art-form-img-note">Chấp nhận ảnh jpg, png, gif, jpeg, webp &lt; 5MB</p>
+            </div>
+          </div>
 
-                  <label className="cfg-field art-meta-grid__full">
-                    <span>Mô tả ngắn (hiển thị ngoài danh sách Cẩm nang — bỏ trống sẽ tự tóm tắt)</span>
-                    <textarea
-                      className="input art-textarea"
-                      rows={2}
-                      placeholder="Đoạn mở đầu ngắn thu hút người đọc..."
-                      value={editor.excerpt}
-                      onChange={(e) =>
-                        setEditor((prev) => (prev ? { ...prev, excerpt: e.target.value } : prev))
-                      }
-                    />
-                  </label>
+          {/* 4. Trích dẫn ngắn */}
+          <div className="art-form-row art-form-row--top">
+            <label htmlFor="art-excerpt" className="art-form-label">
+              Trích dẫn ngắn
+            </label>
+            <div className="art-form-control">
+              <textarea
+                id="art-excerpt"
+                className="art-form-textarea"
+                rows={4}
+                placeholder="Đoạn mô tả ngắn hiển thị ngoài danh sách Cẩm nang (bỏ trống sẽ tự động trích từ nội dung)..."
+                value={editor.excerpt}
+                onChange={(e) =>
+                  setEditor((prev) => (prev ? { ...prev, excerpt: e.target.value } : prev))
+                }
+              />
+            </div>
+          </div>
 
-                  <div className="cfg-field art-meta-grid__full">
-                    <MediaPicker
-                      label="Ảnh bìa bài viết"
-                      theme="light"
-                      defaultFolder="articles"
-                      uploadFolder="articles"
-                      value={editor.image}
-                      onChange={(url) =>
-                        setEditor((prev) => (prev ? { ...prev, image: url } : prev))
-                      }
-                      onAuthError={onAuthError}
-                      toast={toast}
-                    />
-                  </div>
-                </div>
+          {/* 5. Nội dung (CKEditor-style WYSIWYG + Mã HTML + Media Library) */}
+          <div className="art-form-row art-form-row--top">
+            <span className="art-form-label">Nội dung</span>
+            <div className="art-form-control">
+              <RichTextEditor
+                value={editor.contentHtml}
+                onChange={(html) =>
+                  setEditor((prev) => (prev ? { ...prev, contentHtml: html } : prev))
+                }
+                previewTitle={editor.title}
+                previewCover={editor.image || img.blogFeatured}
+                previewCategory={editor.category || 'Cẩm nang làm đẹp'}
+                onAuthError={onAuthError}
+                toast={toast}
+              />
+            </div>
+          </div>
+
+          {/* 6. Hoạt động */}
+          <div className="art-form-row">
+            <label htmlFor="art-active" className="art-form-label">
+              Hoạt động
+            </label>
+            <div className="art-form-control art-form-checkline">
+              <input
+                id="art-active"
+                type="checkbox"
+                className="art-form-checkbox"
+                checked={editor.isActive}
+                onChange={(e) =>
+                  setEditor((prev) => (prev ? { ...prev, isActive: e.target.checked } : prev))
+                }
+              />
+              <label htmlFor="art-active" className="art-form-checkhint">
+                Hiển thị bài viết công khai trên website
+              </label>
+            </div>
+          </div>
+
+          {/* 7. Hiện trang chủ */}
+          <div className="art-form-row">
+            <label htmlFor="art-home" className="art-form-label">
+              Hiện trang chủ
+            </label>
+            <div className="art-form-control art-form-checkline">
+              <input
+                id="art-home"
+                type="checkbox"
+                className="art-form-checkbox"
+                checked={editor.showOnHome}
+                onChange={(e) =>
+                  setEditor((prev) => (prev ? { ...prev, showOnHome: e.target.checked } : prev))
+                }
+              />
+              <label htmlFor="art-home" className="art-form-checkhint">
+                Ưu tiên hiển thị ở mục Cẩm nang làm đẹp ngoài trang chủ
+              </label>
+            </div>
+          </div>
+
+          {/* 8. Url */}
+          <div className="art-form-row">
+            <label htmlFor="art-url" className="art-form-label">
+              Url
+            </label>
+            <div className="art-form-control">
+              <div className="art-url-group">
+                <span className="art-url-prefix">/cam-nang/</span>
+                <input
+                  id="art-url"
+                  className="art-form-input art-url-input"
+                  placeholder="tu-dong-tao-tu-tieu-de"
+                  value={editor.slug}
+                  onChange={(e) =>
+                    setEditor((prev) =>
+                      prev ? { ...prev, slug: e.target.value, slugTouched: true } : prev,
+                    )
+                  }
+                />
               </div>
+            </div>
+          </div>
 
-              <div className="art-card">
-                <div className="art-card__head">
-                  <div>
-                    <h3 className="art-card__title" style={{ marginBottom: 2 }}>
-                      2. Nội dung bài viết (Chỉnh sửa Heading 1, Heading 2, đoạn văn...)
-                    </h3>
-                    <small style={{ opacity: 0.78 }}>
-                      Bấm nút <strong>H1</strong> / <strong>H2</strong> / <strong>H3</strong> ngay trên từng khối để chuyển đổi cấp tiêu đề tức thì.
-                    </small>
-                  </div>
-                </div>
+          {/* 9. Thẻ tiêu đề (Meta Title) */}
+          <div className="art-form-row">
+            <label htmlFor="art-meta-title" className="art-form-label">
+              Thẻ tiêu đề
+            </label>
+            <div className="art-form-control">
+              <input
+                id="art-meta-title"
+                className="art-form-input"
+                maxLength={250}
+                placeholder="Tiêu đề SEO hiển thị trên Google (bỏ trống sẽ dùng Tiêu đề bài viết)"
+                value={editor.metaTitle}
+                onChange={(e) =>
+                  setEditor((prev) => (prev ? { ...prev, metaTitle: e.target.value } : prev))
+                }
+              />
+              {editor.metaTitle.length > 0 && (
+                <small className="art-form-counter">{editor.metaTitle.length}/70 ký tự khuyến nghị SEO</small>
+              )}
+            </div>
+          </div>
 
-                <div className="art-addbar" role="toolbar" aria-label="Thêm khối nội dung mới">
-                  {BLOCK_TYPES.map((bt) => (
-                    <button
-                      key={bt.type}
-                      type="button"
-                      className={`art-addbar__btn ${
-                        bt.type === 'h1' || bt.type === 'h2' ? 'art-addbar__btn--heading' : ''
-                      }`}
-                      onClick={() => addBlock(bt.type)}
-                    >
-                      + {bt.label}
-                    </button>
-                  ))}
-                </div>
+          {/* 10. Thẻ mô tả (Meta Description) */}
+          <div className="art-form-row art-form-row--top">
+            <label htmlFor="art-meta-desc" className="art-form-label">
+              Thẻ mô tả
+            </label>
+            <div className="art-form-control">
+              <textarea
+                id="art-meta-desc"
+                className="art-form-textarea"
+                rows={4}
+                maxLength={500}
+                placeholder="Mô tả SEO hiển thị dưới kết quả tìm kiếm Google..."
+                value={editor.metaDescription}
+                onChange={(e) =>
+                  setEditor((prev) => (prev ? { ...prev, metaDescription: e.target.value } : prev))
+                }
+              />
+              {editor.metaDescription.length > 0 && (
+                <small className="art-form-counter">
+                  {editor.metaDescription.length}/160 ký tự khuyến nghị SEO
+                </small>
+              )}
+            </div>
+          </div>
 
-                <div className="art-blocks">
-                  {editor.blocks.map((blk, idx) => {
-                    const meta = BLOCK_TYPES.find((t) => t.type === blk.type) ?? BLOCK_TYPES[3];
-                    return (
-                      <div key={blk.uid} className={`art-block art-block--${blk.type}`}>
-                        <div className="art-block__bar">
-                          <span className="art-block__idx">#{idx + 1}</span>
-                          <div className="art-block__switcher" role="group" aria-label={`Định dạng khối ${idx + 1}`}>
-                            {BLOCK_TYPES.map((bt) => (
-                              <button
-                                key={bt.type}
-                                type="button"
-                                className={`blk-pill ${blk.type === bt.type ? 'is-active' : ''}`}
-                                aria-pressed={blk.type === bt.type}
-                                onClick={() => updateBlock(blk.uid, { type: bt.type })}
-                              >
-                                {bt.short}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="art-block__ops">
-                            <button
-                              type="button"
-                              className="blk-op"
-                              disabled={idx === 0}
-                              title="Di chuyển lên"
-                              aria-label="Di chuyển lên"
-                              onClick={() => moveBlock(idx, -1)}
-                            >
-                              ↑
-                            </button>
-                            <button
-                              type="button"
-                              className="blk-op"
-                              disabled={idx === editor.blocks.length - 1}
-                              title="Di chuyển xuống"
-                              aria-label="Di chuyển xuống"
-                              onClick={() => moveBlock(idx, 1)}
-                            >
-                              ↓
-                            </button>
-                            <button
-                              type="button"
-                              className="blk-op"
-                              title="Chèn đoạn văn phía dưới"
-                              aria-label="Chèn khối phía dưới"
-                              onClick={() => addBlock('p', idx)}
-                            >
-                              +
-                            </button>
-                            <button
-                              type="button"
-                              className="blk-op blk-op--danger"
-                              title="Xóa khối"
-                              aria-label="Xóa khối"
-                              onClick={() => removeBlock(blk.uid)}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        </div>
-
-                        {blk.type === 'h1' || blk.type === 'h2' || blk.type === 'h3' ? (
-                          <input
-                            className={`blk-input blk-input--${blk.type}`}
-                            placeholder={meta.placeholder}
-                            aria-label={`${meta.label} khối ${idx + 1}`}
-                            value={blk.text}
-                            onChange={(e) => updateBlock(blk.uid, { text: e.target.value })}
-                          />
-                        ) : (
-                          <textarea
-                            className={`blk-input blk-input--${blk.type}`}
-                            rows={blk.type === 'ul' ? 4 : 3}
-                            placeholder={meta.placeholder}
-                            aria-label={`${meta.label} khối ${idx + 1}`}
-                            value={blk.text}
-                            onChange={(e) => updateBlock(blk.uid, { text: e.target.value })}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {errorMsg && (
-                  <p className="bform__error" role="alert" style={{ marginTop: 12 }}>
-                    {errorMsg}
-                  </p>
-                )}
-
-                <div className="art-editor__footer">
-                  <button type="button" className="btn btn--outline" onClick={() => setEditor(null)}>
-                    Hủy bỏ
-                  </button>
-                  <Button type="submit" size="lg" arrow={false} disabled={saving}>
-                    {saving
-                      ? 'Đang lưu...'
-                      : editor.mode === 'create'
-                        ? 'Đăng bài lên Cẩm nang'
-                        : 'Lưu thay đổi bài viết'}
-                  </Button>
-                </div>
+          {errorMsg && (
+            <div className="art-form-row">
+              <span className="art-form-label" />
+              <div className="art-form-control">
+                <p className="art-form-error" role="alert">
+                  {errorMsg}
+                </p>
               </div>
             </div>
           )}
 
-          {viewMode !== 'edit' && (
-            <aside className="art-pane art-pane--preview" aria-label="Xem trước bài viết">
-              <div className="art-card art-preview">
-                <div className="art-preview__head">
-                  <span>Xem trước hiển thị thực tế</span>
-                  <small>
-                    {previewOutline.filter((x) => x.type === 'h1').length + (editor.title.trim() ? 1 : 0)} H1 ·{' '}
-                    {previewOutline.filter((x) => x.type === 'h2').length} H2 ·{' '}
-                    {readingTime({ body: previewBlocks })} phút đọc
-                  </small>
-                </div>
-
-                {previewOutline.length > 0 && (
-                  <div className="art-outline">
-                    <strong>Cấu trúc tiêu đề (Outline):</strong>
-                    <ul>
-                      {editor.title.trim() && (
-                        <li className="art-outline__h1">
-                          <code>H1</code> {editor.title}
-                        </li>
-                      )}
-                      {previewOutline.map((h, i) => (
-                        <li key={i} className={`art-outline__${h.type}`}>
-                          <code>{h.type.toUpperCase()}</code> {h.text}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="article__cover" style={{ marginTop: 14 }}>
-                  <img src={editor.image || img.blogFeatured} alt={editor.title || 'Ảnh bìa'} />
-                </div>
-                <div className="article__meta">
-                  <span className="tag tag--gold">{editor.category}</span>
-                  <span>{editor.date ? formatDateVn(editor.date) : 'Hôm nay'}</span>
-                  <span>{readingTime({ body: previewBlocks })} phút đọc</span>
-                  <span>Bởi {editor.author || 'Osaka Spa'}</span>
-                </div>
-                <h1 className="display gold-text article__title" style={{ fontSize: 32 }}>
-                  {editor.title.trim() || 'Tiêu đề bài viết (H1)...'}
-                </h1>
-                <div className="article__body">
-                  {previewBlocks.length === 0 ? (
-                    <p style={{ opacity: 0.6 }}>Nhập nội dung ở bên trái để xem trước bài viết...</p>
-                  ) : (
-                    previewBlocks.map((b, i) => {
-                      if (b.type === 'h1') {
-                        return (
-                          <h1 key={i} className="display gold-text article__h1">
-                            {b.text}
-                          </h1>
-                        );
-                      }
-                      if (b.type === 'h2') return <h2 key={i}>{b.text}</h2>;
-                      if (b.type === 'h3') return <h3 key={i}>{b.text}</h3>;
-                      if (b.type === 'quote') return <blockquote key={i}>{b.text}</blockquote>;
-                      if (b.type === 'ul') {
-                        return (
-                          <ul key={i}>
-                            {b.items.map((it, idx) => (
-                              <li key={`${idx}-${it}`}>{it}</li>
-                            ))}
-                          </ul>
-                        );
-                      }
-                      return <p key={i}>{b.text}</p>;
-                    })
-                  )}
-                </div>
-              </div>
-            </aside>
-          )}
+          {/* Submit Row */}
+          <div className="art-form-row art-form-row--submit">
+            <span className="art-form-label" />
+            <div className="art-form-control art-form-actions">
+              <button type="submit" className="art-form-submit" disabled={saving}>
+                {saving
+                  ? 'Đang lưu...'
+                  : editor.mode === 'create'
+                    ? 'Thêm mới'
+                    : 'Cập nhật'}
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline"
+                onClick={() => setEditor(null)}
+                disabled={saving}
+              >
+                Hủy bỏ
+              </button>
+            </div>
+          </div>
         </form>
       </div>
     );
@@ -674,15 +536,15 @@ export function ArticleManager({
       <div className="admin-config__head">
         <div>
           <h2 className="display gold-text section-title" style={{ fontSize: 30 }}>
-            Quản lý bài viết Cẩm nang
+            Danh sách bài viết Cẩm nang
           </h2>
           <p className="admin-head__sub">
-            Viết bài mới, chỉnh sửa cấu trúc Heading 1 / Heading 2 và cập nhật tức thì lên mục Cẩm nang làm đẹp.
+            Quản lý bài viết, bật/tắt hiển thị ngoài website &amp; trang chủ, soạn thảo trực quan với đầy đủ định dạng và SEO.
           </p>
         </div>
-        <Button arrow={false} onClick={openCreate}>
-          + Viết bài mới
-        </Button>
+        <button type="button" className="art-form-submit" onClick={openCreate}>
+          + Thêm mới bài viết
+        </button>
       </div>
 
       <div className="toolbar">
@@ -700,7 +562,7 @@ export function ArticleManager({
         </div>
         <input
           className="input"
-          placeholder="Tìm tiêu đề, slug, tác giả..."
+          placeholder="Tìm tiêu đề, đường dẫn url..."
           value={searchQ}
           onChange={(e) => setSearchQ(e.target.value)}
           aria-label="Tìm bài viết cẩm nang"
@@ -712,8 +574,9 @@ export function ArticleManager({
           <thead>
             <tr>
               <th>Bài viết</th>
-              <th>Chuyên mục</th>
-              <th>Cấu trúc Heading</th>
+              <th>Danh mục</th>
+              <th style={{ textAlign: 'center' }}>Hoạt động</th>
+              <th style={{ textAlign: 'center' }}>Trang chủ</th>
               <th>Ngày đăng</th>
               <th>Thao tác</th>
             </tr>
@@ -721,35 +584,53 @@ export function ArticleManager({
           <tbody>
             {filteredArticles.length === 0 && (
               <tr>
-                <td colSpan={5} style={{ textAlign: 'center', padding: 28 }}>
+                <td colSpan={6} style={{ textAlign: 'center', padding: 28 }}>
                   {loading ? 'Đang tải danh sách bài viết...' : 'Chưa có bài viết nào phù hợp.'}
                 </td>
               </tr>
             )}
             {filteredArticles.map((a) => {
-              const st = headingStats(a.body);
+              const isActive = a.isActive ?? true;
+              const showOnHome = a.showOnHome ?? true;
+              const st = countArticleHeadings(a);
               return (
-                <tr key={a.slug}>
+                <tr key={a.slug} className={!isActive ? 'art-row--inactive' : ''}>
                   <td>
                     <div className="art-row-cell">
                       <img src={a.image} alt="" className="art-row-thumb" />
                       <div>
                         <strong>{a.title}</strong>
                         <br />
-                        <small style={{ opacity: 0.72 }}>/cam-nang/{a.slug}</small>
+                        <small style={{ opacity: 0.72 }}>
+                          /cam-nang/{a.slug}
+                          {(st.h1 > 0 || st.h2 > 0) && ` · H1:${st.h1 + 1} H2:${st.h2}`}
+                          {a.metaTitle ? ' · SEO' : ''}
+                        </small>
                       </div>
                     </div>
                   </td>
                   <td>
                     <span className="role-pill role-pill--branch">{a.category}</span>
                   </td>
-                  <td>
-                    <div className="heading-tags">
-                      <span className="htag htag--h1">H1: {st.h1 + 1}</span>
-                      <span className="htag htag--h2">H2: {st.h2}</span>
-                      {st.h3 > 0 && <span className="htag">H3: {st.h3}</span>}
-                      <small style={{ opacity: 0.72 }}>{a.body.length} khối</small>
-                    </div>
+                  <td style={{ textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      className="art-form-checkbox"
+                      checked={isActive}
+                      disabled={togglingKey === `${a.slug}:isActive`}
+                      aria-label={`Hoạt động: ${a.title}`}
+                      onChange={() => void onToggleFlag(a, 'isActive')}
+                    />
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      className="art-form-checkbox"
+                      checked={showOnHome}
+                      disabled={togglingKey === `${a.slug}:showOnHome`}
+                      aria-label={`Hiện trang chủ: ${a.title}`}
+                      onChange={() => void onToggleFlag(a, 'showOnHome')}
+                    />
                   </td>
                   <td>
                     {formatDateVn(a.date)}
@@ -761,14 +642,16 @@ export function ArticleManager({
                       <button type="button" className="btn btn--gold" onClick={() => openEdit(a)}>
                         Sửa bài
                       </button>
-                      <a
-                        href={`/cam-nang/${a.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn btn--outline"
-                      >
-                        Xem
-                      </a>
+                      {isActive && (
+                        <a
+                          href={`/cam-nang/${a.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn--outline"
+                        >
+                          Xem
+                        </a>
+                      )}
                       <button type="button" className="btn btn--outline" onClick={() => onDelete(a)}>
                         Xóa
                       </button>

@@ -207,6 +207,11 @@ export interface SaveArticlePayload {
   date?: string;
   author?: string;
   body: Block[];
+  contentHtml?: string;
+  isActive?: boolean;
+  showOnHome?: boolean;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
 }
 
 export interface AdminSummary {
@@ -653,6 +658,13 @@ export const api = {
   adminUpdateArticle: (slug: string, payload: SaveArticlePayload) =>
     request<Article>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
       method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminPatchArticleFlags: (slug: string, payload: { isActive?: boolean; showOnHome?: boolean }) =>
+    request<Article>(`/api/admin/articles/${encodeURIComponent(slug)}/flags`, {
+      method: 'PATCH',
       auth: true,
       body: JSON.stringify(payload),
     }),

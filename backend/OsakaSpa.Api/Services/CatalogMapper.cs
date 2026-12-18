@@ -45,7 +45,21 @@ public static class CatalogMapper
         new(e.Id, e.Name, e.Location, e.Rating, e.Text, e.Avatar, e.Photo, e.PhotoPos);
 
     public static ArticleDto ToDto(this ArticleEntity e) =>
-        new(e.Slug, e.Title, e.Excerpt, e.Image, e.ImagePos, e.Category, e.Date, e.Author, Parse(e.BodyJson));
+        new(
+            e.Slug,
+            e.Title,
+            e.Excerpt,
+            e.Image,
+            e.ImagePos,
+            e.Category,
+            e.Date,
+            e.Author,
+            Parse(e.BodyJson),
+            e.ContentHtml,
+            e.IsActive,
+            e.ShowOnHome,
+            e.MetaTitle,
+            e.MetaDescription);
 
     public static FaqDto ToDto(this FaqEntity e) => new(e.Question, e.Answer, e.Id);
 

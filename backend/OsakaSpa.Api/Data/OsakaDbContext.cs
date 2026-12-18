@@ -153,6 +153,10 @@ public class OsakaDbContext(DbContextOptions<OsakaDbContext> options) : DbContex
             e.Property(x => x.Category).HasMaxLength(100).IsRequired();
             e.Property(x => x.Date).HasMaxLength(10).IsRequired();
             e.Property(x => x.Author).HasMaxLength(120).IsRequired();
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+            e.Property(x => x.ShowOnHome).HasDefaultValue(true);
+            e.Property(x => x.MetaTitle).HasMaxLength(250);
+            e.Property(x => x.MetaDescription).HasMaxLength(500);
             e.HasIndex(x => x.Category);
             e.HasIndex(x => x.Date);
         });

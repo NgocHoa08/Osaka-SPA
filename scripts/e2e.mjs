@@ -262,52 +262,50 @@ ok(
   'SuperAdmin deletes temporary branch account cleanly',
 );
 
-// 4. Cẩm nang Article CMS: create with Heading 1 & Heading 2, edit headings, view live, delete
+// 4. Cẩm nang Article CMS: create with rich HTML (Heading 1 & Heading 2), edit, view live, delete
 await adminPage.locator('.adm-sidebar').getByRole('button', { name: /Danh sách bài viết/i }).click();
 await adminPage.locator('.art-manager .table tbody tr').first().waitFor({ timeout: 5000 });
 ok((await adminPage.locator('.art-manager .table tbody tr').count()) >= 6, 'Admin sees seeded Cẩm nang articles');
 
-await adminPage.getByRole('button', { name: '+ Viết bài mới' }).click();
+await adminPage.getByRole('button', { name: '+ Thêm mới bài viết' }).click();
 await adminPage.locator('.art-editor').waitFor({ timeout: 5000 });
-await adminPage.locator('.art-title-input').fill('Bí quyết dưỡng sinh Nhật Bản Test');
-// Fill initial blocks: #1 p, #2 h1, #3 h2, #4 p
-await adminPage.locator('.art-block').nth(0).locator('.blk-input').fill('Đoạn mở đầu bài viết cẩm nang.');
-await adminPage.locator('.art-block').nth(1).locator('.blk-input').fill('Heading 1: Nguyên lý dưỡng sinh');
-await adminPage.locator('.art-block').nth(2).locator('.blk-input').fill('Heading 2: Các bước thực hiện');
-await adminPage.locator('.art-block').nth(3).locator('.blk-input').fill('Nội dung chi tiết hướng dẫn thực hành.');
-
-// Verify live preview shows both H1 and H2
-ok(
-  (await adminPage.locator('.art-preview h1.article__h1').innerText()).includes('Heading 1: Nguyên lý dưỡng sinh') &&
-    (await adminPage.locator('.art-preview .article__body h2').innerText()).includes('Heading 2: Các bước thực hiện'),
-  'Cẩm nang editor live preview renders Heading 1 and Heading 2',
+await adminPage.locator('#art-category').selectOption('Sống khỏe');
+await adminPage.locator('#art-title').fill('Bí quyết dưỡng sinh Nhật Bản Test');
+await adminPage.locator('#art-excerpt').fill('Đoạn mở đầu bài viết cẩm nang.');
+// Switch to Mã HTML and author H1 + H2 content cleanly
+await adminPage.getByRole('button', { name: /Mã HTML/i }).click();
+await adminPage.locator('.rte__source').fill(
+  '<h1>Heading 1: Nguyên lý dưỡng sinh</h1><h2>Heading 2: Các bước thực hiện</h2><p>Nội dung chi tiết hướng dẫn thực hành.</p>',
 );
+await adminPage.locator('#art-meta-title').fill('Bí quyết dưỡng sinh | Osaka Spa');
+await adminPage.locator('#art-meta-desc').fill('Mô tả SEO dưỡng sinh Nhật Bản.');
 
-await adminPage.getByRole('button', { name: 'Đăng bài lên Cẩm nang' }).click();
+await adminPage.getByRole('button', { name: 'Thêm mới', exact: true }).click();
 const newArtRow = adminPage.locator('.art-manager .table tbody tr').filter({ hasText: 'Bí quyết dưỡng sinh Nhật Bản Test' });
 await newArtRow.waitFor({ timeout: 5000 });
-ok((await newArtRow.count()) === 1, 'New Cẩm nang article saved to MSSQL and listed in Admin');
+ok((await newArtRow.count()) === 1, 'New Cẩm nang article saved to DB and listed in Admin');
 
 // Visit public article page and verify H1 & H2 render
 await go(page, `${BASE}/cam-nang/bi-quyet-duong-sinh-nhat-ban-test`);
 ok(
-  (await page.locator('.article__body h1.article__h1').innerText()).includes('Heading 1: Nguyên lý dưỡng sinh') &&
+  (await page.locator('.article__body h1').innerText()).includes('Heading 1: Nguyên lý dưỡng sinh') &&
     (await page.locator('.article__body h2').innerText()).includes('Heading 2: Các bước thực hiện'),
   'Published Cẩm nang article renders Heading 1 and Heading 2 publicly',
 );
 
-// Edit article: switch block #2 from H1 -> H2 and block #3 from H2 -> H1
+// Edit article: update H1 & H2 via HTML source
 await newArtRow.getByRole('button', { name: 'Sửa bài' }).click();
 await adminPage.locator('.art-editor').waitFor({ timeout: 5000 });
-await adminPage.locator('.art-block').nth(1).getByRole('button', { name: 'H2', exact: true }).click();
-await adminPage.locator('.art-block').nth(2).getByRole('button', { name: 'H1', exact: true }).click();
-await adminPage.locator('.art-block').nth(2).locator('.blk-input').fill('Heading 1 đã chỉnh sửa');
-await adminPage.getByRole('button', { name: 'Lưu thay đổi bài viết' }).click();
+await adminPage.getByRole('button', { name: /Mã HTML/i }).click();
+await adminPage.locator('.rte__source').fill(
+  '<h1>Heading 1 đã chỉnh sửa</h1><h2>Heading 1: Nguyên lý dưỡng sinh</h2><p>Đã cập nhật nội dung.</p>',
+);
+await adminPage.getByRole('button', { name: 'Cập nhật', exact: true }).click();
 await newArtRow.waitFor({ timeout: 5000 });
 
 await go(page, `${BASE}/cam-nang/bi-quyet-duong-sinh-nhat-ban-test`);
 ok(
-  (await page.locator('.article__body h1.article__h1').innerText()).includes('Heading 1 đã chỉnh sửa') &&
+  (await page.locator('.article__body h1').innerText()).includes('Heading 1 đã chỉnh sửa') &&
     (await page.locator('.article__body h2').innerText()).includes('Heading 1: Nguyên lý dưỡng sinh'),
   'Edited Heading 1 / Heading 2 changes reflect immediately on public article page',
 );
