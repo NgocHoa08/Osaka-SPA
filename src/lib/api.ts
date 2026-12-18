@@ -8,6 +8,57 @@ const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/
 const TOKEN_KEY = 'osaka.admin.token';
 const USER_KEY = 'osaka.admin.user';
 
+export interface FaqItem {
+  id?: number;
+  q: string;
+  a: string;
+}
+
+export interface SiteInfoConfig {
+  name: string;
+  slogan: string;
+  hotline: string;
+  hotlineRaw: string;
+  email: string;
+  hours: string;
+  copyright: string;
+}
+
+export interface SocialLinkConfig {
+  id: string;
+  label: string;
+  href: string;
+  icon: 'facebook' | 'messenger' | 'tiktok' | 'instagram' | 'youtube' | 'gmail';
+}
+
+export interface PhilosophyConfig {
+  script: string;
+  title: string;
+  paragraph: string;
+  bullets: string[];
+  image: string;
+}
+
+export interface StatItemConfig {
+  value: number;
+  suffix: string;
+  label: string;
+}
+
+export interface TeamBannerConfig {
+  eyebrow: string;
+  title: string;
+  lead: string;
+}
+
+export interface SiteConfigData {
+  site: SiteInfoConfig;
+  socials: SocialLinkConfig[];
+  philosophy: PhilosophyConfig;
+  stats: StatItemConfig[];
+  teamBanner: TeamBannerConfig;
+}
+
 export interface CatalogData {
   branches: Branch[];
   services: ServiceLanding[];
@@ -15,7 +66,8 @@ export interface CatalogData {
   promotions: Promotion[];
   testimonials: Testimonial[];
   articles: Article[];
-  homeFaqs: { q: string; a: string }[];
+  homeFaqs: FaqItem[];
+  siteConfig?: Partial<SiteConfigData> | null;
 }
 
 export interface SlotsResponse {
@@ -581,6 +633,174 @@ export const api = {
 
   adminDeleteArticle: (slug: string) =>
     request<{ ok: boolean; message: string }>(`/api/admin/articles/${encodeURIComponent(slug)}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  // SuperAdmin: Website Content CMS (SiteConfig, Services, Treatments, Promotions, Testimonials, FAQs)
+  adminUpdateSiteConfig: (payload: SiteConfigData) =>
+    request<SiteConfigData>('/api/admin/site-config', {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateServiceCategory: (
+    slug: string,
+    payload: {
+      name: string;
+      tabLabel: string;
+      shortDesc: string;
+      cardImage?: string;
+      cardImagePos?: string | null;
+      featured: boolean;
+    },
+  ) =>
+    request<ServiceLanding>(`/api/admin/services/${encodeURIComponent(slug)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminCreateTreatment: (payload: {
+    id?: string;
+    categoryId: string;
+    name: string;
+    duration: number;
+    price: number;
+    gender?: 'nam' | 'nu' | null;
+    description: string;
+    image?: string;
+    imagePos?: string | null;
+    popular: boolean;
+  }) =>
+    request<Treatment>('/api/admin/treatments', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateTreatment: (
+    id: string,
+    payload: {
+      categoryId: string;
+      name: string;
+      duration: number;
+      price: number;
+      gender?: 'nam' | 'nu' | null;
+      description: string;
+      image?: string;
+      imagePos?: string | null;
+      popular: boolean;
+    },
+  ) =>
+    request<Treatment>(`/api/admin/treatments/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteTreatment: (id: string) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/treatments/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  adminCreatePromotion: (payload: {
+    id?: string;
+    title: string;
+    excerpt: string;
+    image?: string;
+    discountPercent: number;
+    validUntil: string;
+    appliesTo: string[];
+    details: string[];
+  }) =>
+    request<Promotion>('/api/admin/promotions', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdatePromotion: (
+    id: string,
+    payload: {
+      title: string;
+      excerpt: string;
+      image?: string;
+      discountPercent: number;
+      validUntil: string;
+      appliesTo: string[];
+      details: string[];
+    },
+  ) =>
+    request<Promotion>(`/api/admin/promotions/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeletePromotion: (id: string) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/promotions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  adminCreateTestimonial: (payload: {
+    name: string;
+    location: string;
+    rating: number;
+    text: string;
+    avatar?: string;
+    photo?: string | null;
+    photoPos?: string | null;
+  }) =>
+    request<Testimonial>('/api/admin/testimonials', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateTestimonial: (
+    id: string,
+    payload: {
+      name: string;
+      location: string;
+      rating: number;
+      text: string;
+      avatar?: string;
+      photo?: string | null;
+      photoPos?: string | null;
+    },
+  ) =>
+    request<Testimonial>(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteTestimonial: (id: string) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      auth: true,
+    }),
+
+  adminCreateFaq: (payload: { q: string; a: string }) =>
+    request<FaqItem>('/api/admin/faqs', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminUpdateFaq: (id: number, payload: { q: string; a: string }) =>
+    request<FaqItem>(`/api/admin/faqs/${id}`, {
+      method: 'PUT',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteFaq: (id: number) =>
+    request<{ ok: boolean; message: string }>(`/api/admin/faqs/${id}`, {
       method: 'DELETE',
       auth: true,
     }),

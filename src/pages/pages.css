@@ -1749,6 +1749,40 @@
   }
 }
 
+/* =================== Admin Website Content CMS =================== */
+.cms-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cms-stat-row {
+  display: grid;
+  grid-template-columns: 110px 80px 1fr;
+  gap: 10px;
+}
+
+.cms-mini-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.cms-mini-picker .branch-chip {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .cms-stat-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .cms-stat-row > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 1080px) {
   .admin-stats--5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));

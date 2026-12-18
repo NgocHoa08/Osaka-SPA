@@ -114,6 +114,7 @@ app.UseAuthorization();
 app.MapCatalogEndpoints();
 app.MapBookingEndpoints();
 app.MapAdminEndpoints();
+app.MapCmsEndpoints();
 
 app.Run();
 

@@ -3,13 +3,14 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { icon } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
-import { navItems, site } from '../../data/site';
+import { navItems } from '../../data/site';
 import { Button, Logo } from '../ui';
 import './layout.css';
 
 export function Header() {
   const { openBooking, openSearch } = useUI();
-  const { services } = useCatalog();
+  const { services, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [ddOpen, setDdOpen] = useState(false);

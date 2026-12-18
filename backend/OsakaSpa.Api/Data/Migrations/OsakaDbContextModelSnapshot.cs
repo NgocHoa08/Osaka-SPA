@@ -16,7 +16,7 @@ partial class OsakaDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217072825_AddEmailSettingsAndLogs";
+    public override string LastMigrationId => "20261218024932_AddSiteSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -578,6 +578,23 @@ partial class OsakaDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Slug");
 
                 b.ToTable("ServiceCategories");
+            });
+
+        modelBuilder.Entity("OsakaSpa.Api.Models.SiteSettingEntity", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("int");
+
+                b.Property<string>("ConfigJson")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.HasKey("Id");
+
+                b.ToTable("SiteSettings");
             });
 
         modelBuilder.Entity("OsakaSpa.Api.Models.TestimonialEntity", b =>

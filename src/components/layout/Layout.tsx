@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { icon } from '../../assets';
+import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
-import { site } from '../../data/site';
 import { BookingModal } from '../booking/BookingModal';
 import { ConsultModal } from '../booking/ConsultModal';
 import { Footer } from './Footer';
@@ -24,6 +24,9 @@ function ScrollManager() {
 }
 
 function FloatingActions() {
+  const { siteConfig } = useCatalog();
+  const { site, socials } = siteConfig;
+  const messengerHref = socials.find((s) => s.id === 'messenger')?.href || 'https://m.me/osakaspa';
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 600);
@@ -37,7 +40,7 @@ function FloatingActions() {
           <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" />
         </svg>
       </a>
-      <a className="fab__btn fab__btn--messenger" href="https://m.me/osakaspa" target="_blank" rel="noreferrer" aria-label="Nhắn tin Messenger">
+      <a className="fab__btn fab__btn--messenger" href={messengerHref} target="_blank" rel="noreferrer" aria-label="Nhắn tin Messenger">
         <img src={icon.messenger} alt="" />
       </a>
       <button

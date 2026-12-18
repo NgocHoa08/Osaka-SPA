@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 import { icon } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
-import { quickLinks, site, socials } from '../../data/site';
+import { quickLinks } from '../../data/site';
 import { Logo } from '../ui';
 import './layout.css';
 
 export function Footer() {
-  const { branches } = useCatalog();
+  const { branches, siteConfig } = useCatalog();
+  const { site, socials } = siteConfig;
   return (
     <footer className="footer">
       <div className="container footer__inner">

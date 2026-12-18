@@ -81,24 +81,21 @@ export function HeroCarousel() {
 
 /* ================= Philosophy + stats ================= */
 export function Philosophy() {
+  const { siteConfig } = useCatalog();
+  const ph = siteConfig.philosophy;
   return (
     <section className="philo" id="triet-ly">
       <div className="container">
         <div className="philo__grid">
           <Reveal className="philo__text">
-            <p className="script">Triết lý của chúng tôi</p>
-            <h2 className="display gold-text philo__title">Chạm đến sự thư thái – Đánh thức vẻ đẹp từ bên trong</h2>
+            <p className="script">{ph.script}</p>
+            <h2 className="display gold-text philo__title">{ph.title}</h2>
             <div className="philo__body">
-              <p>
-                OSAKA SPA mang đến không gian chăm sóc sức khỏe và sắc đẹp theo phong cách dưỡng sinh Nhật Bản. Với các liệu trình gội đầu dưỡng
-                sinh, massage trị liệu và chăm sóc da, chúng tôi hướng đến trải nghiệm thư giãn toàn diện, giúp khách hàng tái tạo năng lượng và
-                chăm sóc bản thân mỗi ngày.
-              </p>
+              <p>{ph.paragraph}</p>
               <ul>
-                <li>Không gian thư giãn phong cách Nhật Bản.</li>
-                <li>Liệu trình chăm sóc đa dạng.</li>
-                <li>Đội ngũ nhân viên tận tâm.</li>
-                <li>Chi phí hợp lý, minh bạch.</li>
+                {ph.bullets.map((line, i) => (
+                  <li key={`${i}-${line}`}>{line}</li>
+                ))}
               </ul>
             </div>
             <Button to="/ve-chung-toi" style={{ width: 181 }}>
@@ -106,7 +103,7 @@ export function Philosophy() {
             </Button>
           </Reveal>
           <Reveal className="philo__img" delay={120}>
-            <img src={img.philosophy} alt="Kỹ thuật viên Osaka Spa đang chăm sóc khách hàng" loading="lazy" />
+            <img src={ph.image || img.philosophy} alt="Kỹ thuật viên Osaka Spa đang chăm sóc khách hàng" loading="lazy" />
           </Reveal>
         </div>
         <img className="philo__line" src="/assets/figma/b0e76fcae23378b7.svg" alt="" aria-hidden="true" />

@@ -5,7 +5,7 @@ import { icon, img } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import type { Testimonial } from '../../data/content';
-import { gallery as galleryImages, site, stats } from '../../data/site';
+import { gallery as galleryImages } from '../../data/site';
 import { useCarousel, useCountUp, useInView, useResponsiveCount } from '../../hooks';
 import { BranchCard, TestimonialCard } from '../cards';
 import { Accordion, Arrow, Button, Lightbox, Ornament, Reveal, SectionTitle } from '../ui';
@@ -26,11 +26,12 @@ function Stat({ value, suffix, label, start }: { value: number; suffix: string; 
 }
 
 export function Stats({ variant = 'plain' }: { variant?: 'plain' | 'boxed' }) {
+  const { siteConfig } = useCatalog();
   const { ref, inView } = useInView<HTMLDivElement>();
   return (
     <div ref={ref} className={`stats stats--${variant}`}>
-      {stats.map((s, i) => (
-        <div key={s.label} className="stats__cell">
+      {siteConfig.stats.map((s, i) => (
+        <div key={`${i}-${s.label}`} className="stats__cell">
           {variant === 'boxed' && i > 0 && <img className="stats__divider" src={icon.statDivider} alt="" aria-hidden="true" />}
           <Stat {...s} start={inView} />
         </div>
@@ -120,7 +121,8 @@ export function FaqSection({
   lead?: string;
   bgOpacity?: number;
 }) {
-  const { homeFaqs } = useCatalog();
+  const { homeFaqs, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const list = items ?? homeFaqs;
   return (
     <section className="section faq" id="hoi-dap">
@@ -184,7 +186,8 @@ export function GallerySection() {
 /* ---------------- Team / contact banner ---------------- */
 export function TeamBanner() {
   const { openBooking } = useUI();
-  const { branches } = useCatalog();
+  const { branches, siteConfig } = useCatalog();
+  const { site, teamBanner } = siteConfig;
   return (
     <section className="team" id="lien-he-nhanh">
       <div className="bg-layer team__bg">
@@ -192,11 +195,9 @@ export function TeamBanner() {
         <span className="team__overlay" />
       </div>
       <div className="container team__inner">
-        <p className="team__eyebrow">chuyên môn - tận tâm - chuẩn mực</p>
-        <h2 className="team__title">Đôi bàn tay chữa lành mọi mệt nhọc</h2>
-        <p className="team__lead">
-          Đội ngũ hơn 25 kỹ thuật viên được đào tạo bài bản theo phương pháp dưỡng sinh Nhật Bản, luôn tận tâm trong từng liệu trình chăm sóc.
-        </p>
+        <p className="team__eyebrow">{teamBanner.eyebrow}</p>
+        <h2 className="team__title">{teamBanner.title}</h2>
+        <p className="team__lead">{teamBanner.lead}</p>
         <div className="team__branches">
           {branches.map((b) => (
             <button key={b.id} type="button" className="team__branch" onClick={() => openBooking({ branchId: b.id })}>

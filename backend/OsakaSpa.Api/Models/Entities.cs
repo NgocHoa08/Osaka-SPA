@@ -189,3 +189,10 @@ public class EmailLogEntity
     public string? ErrorMessage { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+public class SiteSettingEntity
+{
+    public int Id { get; set; } = 1;
+    public string ConfigJson { get; set; } = "{}";
+    public DateTimeOffset UpdatedAt { get; set; }
+}

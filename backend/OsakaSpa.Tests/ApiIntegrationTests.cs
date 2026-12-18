@@ -625,4 +625,78 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
                 "osakaspavn@gmail.com", "Osaka Spa", "osakaspavn@gmail.com", "http://localhost:5173",
                 true, true, true, true, null)));
     }
+
+    [Fact]
+    public async Task SuperAdminCms_ManagesTreatmentsPromotionsTestimonialsFaqsAndSiteConfig()
+    {
+        var nt = await LoginAsAsync("nghiatan", "NghiaTan@2026");
+        var forbid = await _client.SendAsync(Authed(HttpMethod.Get, "/api/admin/site-config", nt.Token));
+        Assert.Equal(HttpStatusCode.Forbidden, forbid.StatusCode);
+
+        var super = await LoginAsAsync("admin", "OsakaSpa@2026");
+
+        // 1. Treatment CRUD
+        var trCreate = await _client.SendAsync(Authed(
+            HttpMethod.Post, "/api/admin/treatments", super.Token,
+            new SaveTreatmentRequest(null, "massage-tri-lieu", "Trị liệu thảo dược VIP", 90, 450_000, "nu", "Liệu trình thử nghiệm", null, null, true)));
+        Assert.Equal(HttpStatusCode.Created, trCreate.StatusCode);
+        var tr = await trCreate.Content.ReadFromJsonAsync<TreatmentDto>();
+        Assert.NotNull(tr);
+        Assert.Equal(450_000, tr!.Price);
+
+        var trPut = await _client.SendAsync(Authed(
+            HttpMethod.Put, $"/api/admin/treatments/{tr.Id}", super.Token,
+            new SaveTreatmentRequest(tr.Id, "massage-tri-lieu", "Trị liệu thảo dược VIP", 90, 490_000, "nu", "Đã cập nhật giá", null, null, true)));
+        Assert.Equal(HttpStatusCode.OK, trPut.StatusCode);
+        Assert.Equal(490_000, (await trPut.Content.ReadFromJsonAsync<TreatmentDto>())!.Price);
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/treatments/{tr.Id}", super.Token))).StatusCode);
+
+        // 2. Promotion CRUD
+        var prCreate = await _client.SendAsync(Authed(
+            HttpMethod.Post, "/api/admin/promotions", super.Token,
+            new SavePromotionRequest(null, "Ưu đãi mùa xuân", "Giảm sâu cuối tuần", null, 35, "2027-05-01", ["massage-body"], ["Áp dụng toàn hệ thống"])));
+        Assert.Equal(HttpStatusCode.Created, prCreate.StatusCode);
+        var pr = await prCreate.Content.ReadFromJsonAsync<PromotionDto>();
+        Assert.Equal(35, pr!.DiscountPercent);
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/promotions/{pr.Id}", super.Token))).StatusCode);
+
+        // 3. Testimonial CRUD
+        var rvCreate = await _client.SendAsync(Authed(
+            HttpMethod.Post, "/api/admin/testimonials", super.Token,
+            new SaveTestimonialRequest(null, "Chị Linh", "Ba Đình, Hà Nội", 5, "Dịch vụ tuyệt vời, không gian thư giãn.", null, null, null)));
+        Assert.Equal(HttpStatusCode.Created, rvCreate.StatusCode);
+        var rv = await rvCreate.Content.ReadFromJsonAsync<TestimonialDto>();
+        Assert.Equal("Chị Linh", rv!.Name);
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/testimonials/{rv.Id}", super.Token))).StatusCode);
+
+        // 4. FAQ CRUD
+        var fqCreate = await _client.SendAsync(Authed(
+            HttpMethod.Post, "/api/admin/faqs", super.Token,
+            new SaveFaqRequest("Có chỗ đỗ xe ô tô không?", "Cả 3 cơ sở đều có bãi đỗ xe rộng rãi miễn phí.")));
+        Assert.Equal(HttpStatusCode.Created, fqCreate.StatusCode);
+        var fq = await fqCreate.Content.ReadFromJsonAsync<FaqDto>();
+        Assert.True(fq!.Id > 0);
+        Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/faqs/{fq.Id}", super.Token))).StatusCode);
+
+        // 5. SiteConfig update reflects in public /api/catalog
+        var originalCfg = await (await _client.SendAsync(Authed(HttpMethod.Get, "/api/admin/site-config", super.Token)))
+            .Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+
+        var customCfg = System.Text.Json.JsonDocument.Parse("""
+            {
+              "site": { "name": "OSAKA SPA", "slogan": "Dưỡng sinh chuẩn Nhật", "hotline": "0999 888 777", "hotlineRaw": "0999888777", "email": "hi@osakaspa.vn", "hours": "08:30 - 21:00", "copyright": "Osaka Spa" }
+            }
+            """).RootElement;
+
+        var putCfg = await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, customCfg));
+        Assert.Equal(HttpStatusCode.OK, putCfg.StatusCode);
+
+        var catalog = await _client.GetFromJsonAsync<CatalogDto>("/api/catalog");
+        Assert.True(catalog!.SiteConfig.HasValue);
+        Assert.Equal("0999 888 777", catalog.SiteConfig!.Value.GetProperty("site").GetProperty("hotline").GetString());
+
+        // Restore original config
+        await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, originalCfg));
+    }
 }

@@ -29,7 +29,14 @@ public static class CatalogEndpoints
             var promotions = await db.Promotions.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var testimonials = await db.Testimonials.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
             var articles = await db.Articles.AsNoTracking().OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
-            var faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
+            var faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync(ct);
+            var siteSetting = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(x => x.Id == 1, ct);
+            JsonElement? siteConfig = null;
+            if (siteSetting is not null && !string.IsNullOrWhiteSpace(siteSetting.ConfigJson))
+            {
+                using var doc = JsonDocument.Parse(siteSetting.ConfigJson);
+                siteConfig = doc.RootElement.Clone();
+            }
 
             return Results.Ok(new CatalogDto(
                 branches.Select(x => x.ToDto()).ToList(),
@@ -38,7 +45,8 @@ public static class CatalogEndpoints
                 promotions.Select(x => x.ToDto()).ToList(),
                 testimonials.Select(x => x.ToDto()).ToList(),
                 articles.Select(x => x.ToDto()).ToList(),
-                faqs.Select(x => x.ToDto()).ToList()));
+                faqs.Select(x => x.ToDto()).ToList(),
+                siteConfig));
         });
 
         api.MapGet("/branches", async (OsakaDbContext db, CancellationToken ct) =>

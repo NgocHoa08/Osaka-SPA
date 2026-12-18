@@ -17,6 +17,7 @@ public class OsakaDbContext(DbContextOptions<OsakaDbContext> options) : DbContex
     public DbSet<AdminUserEntity> AdminUsers => Set<AdminUserEntity>();
     public DbSet<EmailSettingEntity> EmailSettings => Set<EmailSettingEntity>();
     public DbSet<EmailLogEntity> EmailLogs => Set<EmailLogEntity>();
+    public DbSet<SiteSettingEntity> SiteSettings => Set<SiteSettingEntity>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -209,6 +210,14 @@ public class OsakaDbContext(DbContextOptions<OsakaDbContext> options) : DbContex
             e.HasIndex(x => x.BookingId);
             e.HasIndex(x => x.BranchId);
             e.HasIndex(x => x.CreatedAt);
+        });
+
+        model.Entity<SiteSettingEntity>(e =>
+        {
+            e.ToTable("SiteSettings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).ValueGeneratedNever();
+            e.Property(x => x.ConfigJson).IsRequired();
         });
     }
 }

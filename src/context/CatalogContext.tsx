@@ -1,11 +1,69 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { img } from '../assets';
 import { articles as fallbackArticles, type Article } from '../data/articles';
-import { homeFaqs as fallbackFaqs, promotions as fallbackPromotions, testimonials as fallbackTestimonials, type Promotion, type Testimonial } from '../data/content';
-import { services as fallbackServices, treatments as fallbackTreatments, type ServiceLanding, type Treatment } from '../data/services';
-import { branches as fallbackBranches, type Branch } from '../data/site';
-import { api, type CatalogData } from '../lib/api';
+import {
+  homeFaqs as fallbackFaqs,
+  promotions as fallbackPromotions,
+  testimonials as fallbackTestimonials,
+  type Promotion,
+  type Testimonial,
+} from '../data/content';
+import {
+  services as fallbackServices,
+  treatments as fallbackTreatments,
+  type ServiceLanding,
+  type Treatment,
+} from '../data/services';
+import {
+  branches as fallbackBranches,
+  site as fallbackSite,
+  socials as fallbackSocials,
+  stats as fallbackStats,
+  type Branch,
+} from '../data/site';
+import { api, type CatalogData, type FaqItem, type SiteConfigData } from '../lib/api';
 
-interface CatalogContextValue extends CatalogData {
+export const defaultSiteConfig: SiteConfigData = {
+  site: { ...fallbackSite },
+  socials: fallbackSocials.map((s) => ({ ...s })),
+  philosophy: {
+    script: 'Triết lý của chúng tôi',
+    title: 'Chạm đến sự thư thái – Đánh thức vẻ đẹp từ bên trong',
+    paragraph:
+      'OSAKA SPA mang đến không gian chăm sóc sức khỏe và sắc đẹp theo phong cách dưỡng sinh Nhật Bản. Với các liệu trình gội đầu dưỡng sinh, massage trị liệu và chăm sóc da, chúng tôi hướng đến trải nghiệm thư giãn toàn diện, giúp khách hàng tái tạo năng lượng và chăm sóc bản thân mỗi ngày.',
+    bullets: [
+      'Không gian thư giãn phong cách Nhật Bản.',
+      'Liệu trình chăm sóc đa dạng.',
+      'Đội ngũ nhân viên tận tâm.',
+      'Chi phí hợp lý, minh bạch.',
+    ],
+    image: img.philosophy,
+  },
+  stats: fallbackStats.map((s) => ({ ...s })),
+  teamBanner: {
+    eyebrow: 'chuyên môn - tận tâm - chuẩn mực',
+    title: 'Đôi bàn tay chữa lành mọi mệt nhọc',
+    lead: 'Đội ngũ hơn 25 kỹ thuật viên được đào tạo bài bản theo phương pháp dưỡng sinh Nhật Bản, luôn tận tâm trong từng liệu trình chăm sóc.',
+  },
+};
+
+function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigData {
+  if (!partial) return defaultSiteConfig;
+  return {
+    site: { ...defaultSiteConfig.site, ...(partial.site ?? {}) },
+    socials: partial.socials?.length ? partial.socials : defaultSiteConfig.socials,
+    philosophy: {
+      ...defaultSiteConfig.philosophy,
+      ...(partial.philosophy ?? {}),
+      bullets: partial.philosophy?.bullets?.length ? partial.philosophy.bullets : defaultSiteConfig.philosophy.bullets,
+    },
+    stats: partial.stats?.length ? partial.stats : defaultSiteConfig.stats,
+    teamBanner: { ...defaultSiteConfig.teamBanner, ...(partial.teamBanner ?? {}) },
+  };
+}
+
+interface CatalogContextValue extends Omit<CatalogData, 'siteConfig'> {
+  siteConfig: SiteConfigData;
   loadedFromApi: boolean;
   loadingCatalog: boolean;
   reloadCatalog: () => Promise<void>;
@@ -26,6 +84,7 @@ const initialCatalog: CatalogData = {
   testimonials: fallbackTestimonials,
   articles: fallbackArticles,
   homeFaqs: fallbackFaqs,
+  siteConfig: defaultSiteConfig,
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -55,9 +114,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     return () => ac.abort();
   }, [reloadCatalog]);
 
-  const value = useMemo<CatalogContextValue>(
-    () => ({
-      ...data,
+  const value = useMemo<CatalogContextValue>(() => {
+    const siteConfig = mergeSiteConfig(data.siteConfig);
+    return {
+      branches: data.branches,
+      services: data.services,
+      treatments: data.treatments,
+      promotions: data.promotions,
+      testimonials: data.testimonials,
+      articles: data.articles,
+      homeFaqs: data.homeFaqs,
+      siteConfig,
       loadedFromApi,
       loadingCatalog,
       reloadCatalog: () => reloadCatalog(),
@@ -68,9 +135,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       featuredServices: () => data.services.filter((s) => s.featured),
       otherServices: (slug, limit = 4) => data.services.filter((s) => s.slug !== slug).slice(0, limit),
       findArticle: (slug) => data.articles.find((a) => a.slug === slug),
-    }),
-    [data, loadedFromApi, loadingCatalog, reloadCatalog],
-  );
+    };
+  }, [data, loadedFromApi, loadingCatalog, reloadCatalog]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }
@@ -78,9 +144,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 export function useCatalog(): CatalogContextValue {
   const ctx = useContext(CatalogContext);
   if (!ctx) {
-    // Allow isolated component tests without wrapping in CatalogProvider
     return {
-      ...initialCatalog,
+      branches: initialCatalog.branches,
+      services: initialCatalog.services,
+      treatments: initialCatalog.treatments,
+      promotions: initialCatalog.promotions,
+      testimonials: initialCatalog.testimonials,
+      articles: initialCatalog.articles,
+      homeFaqs: initialCatalog.homeFaqs,
+      siteConfig: defaultSiteConfig,
       loadedFromApi: false,
       loadingCatalog: false,
       reloadCatalog: async () => {},
@@ -96,4 +168,4 @@ export function useCatalog(): CatalogContextValue {
   return ctx;
 }
 
-export type { Branch, ServiceLanding, Treatment, Promotion, Testimonial, Article };
+export type { Branch, ServiceLanding, Treatment, Promotion, Testimonial, Article, FaqItem, SiteConfigData };

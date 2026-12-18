@@ -47,7 +47,7 @@ public static class CatalogMapper
     public static ArticleDto ToDto(this ArticleEntity e) =>
         new(e.Slug, e.Title, e.Excerpt, e.Image, e.ImagePos, e.Category, e.Date, e.Author, Parse(e.BodyJson));
 
-    public static FaqDto ToDto(this FaqEntity e) => new(e.Question, e.Answer);
+    public static FaqDto ToDto(this FaqEntity e) => new(e.Question, e.Answer, e.Id);
 
     public static BookingDto ToDto(this BookingEntity e) =>
         new(

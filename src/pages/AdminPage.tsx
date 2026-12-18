@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArticleManager } from '../components/admin/ArticleManager';
 import { EmailConfigPanel } from '../components/admin/EmailConfigPanel';
+import { WebsiteContentManager } from '../components/admin/WebsiteContentManager';
 import { Button, Logo, Modal } from '../components/ui';
 import { useCatalog, type Article, type Branch } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
@@ -23,7 +24,7 @@ import { formatDateVn, formatVnd, toIsoDate, weekdayVn } from '../lib/format';
 import { downloadIcs } from '../lib/ics';
 import './pages.css';
 
-type AdminTab = 'bookings' | 'consultations' | 'articles' | 'config' | 'email';
+type AdminTab = 'bookings' | 'consultations' | 'articles' | 'content' | 'config' | 'email';
 
 interface AccountFormState {
   mode: 'create' | 'edit';
@@ -842,6 +843,15 @@ export default function AdminPage() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === 'content'}
+                className={`admin-tab ${activeTab === 'content' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('content')}
+              >
+                <span>Nội dung Website</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === 'config'}
                 className={`admin-tab ${activeTab === 'config' ? 'is-active' : ''}`}
                 onClick={() => setActiveTab('config')}
@@ -1171,7 +1181,14 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* ================= TAB 4: SUPERADMIN ACCOUNT & BRANCH CONFIG ================= */}
+        {/* ================= TAB 4: SUPERADMIN WEBSITE CONTENT CMS ================= */}
+        {activeTab === 'content' && isSuperAdmin && (
+          <div role="tabpanel" aria-label="Nội dung Website">
+            <WebsiteContentManager onAuthError={handleAuthError} toast={toast} />
+          </div>
+        )}
+
+        {/* ================= TAB 5: SUPERADMIN ACCOUNT & BRANCH CONFIG ================= */}
         {activeTab === 'config' && isSuperAdmin && (
           <div role="tabpanel" aria-label="Cấu hình tài khoản và cơ sở" className="admin-config">
             <div className="admin-config__block">

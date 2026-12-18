@@ -6,7 +6,6 @@ import { FaqSection } from '../components/sections/Shared';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
-import { site } from '../data/site';
 import { useDocumentTitle } from '../hooks';
 import { PageHero } from './PageHero';
 import './pages.css';
@@ -14,7 +13,8 @@ import './pages.css';
 export default function ContactPage() {
   useDocumentTitle('Liên hệ');
   const { openConsult } = useUI();
-  const { branches } = useCatalog();
+  const { branches, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const [active, setActive] = useState(branches[0]?.id ?? 'nghia-tan');
   const branch = branches.find((b) => b.id === active) ?? branches[0];
   return (

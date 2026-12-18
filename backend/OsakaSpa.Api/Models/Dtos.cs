@@ -93,7 +93,7 @@ public record SaveArticleRequest(
     JsonElement Body
 );
 
-public record FaqDto(string Q, string A);
+public record FaqDto(string Q, string A, int Id = 0);
 
 public record CatalogDto(
     List<BranchDto> Branches,
@@ -102,8 +102,55 @@ public record CatalogDto(
     List<PromotionDto> Promotions,
     List<TestimonialDto> Testimonials,
     List<ArticleDto> Articles,
-    List<FaqDto> HomeFaqs
+    List<FaqDto> HomeFaqs,
+    JsonElement? SiteConfig = null
 );
+
+public record SaveTreatmentRequest(
+    string? Id,
+    string CategoryId,
+    string Name,
+    int Duration,
+    int Price,
+    string? Gender,
+    string Description,
+    string? Image,
+    string? ImagePos,
+    bool Popular
+);
+
+public record UpdateServiceCategoryRequest(
+    string Name,
+    string TabLabel,
+    string ShortDesc,
+    string? CardImage,
+    string? CardImagePos,
+    bool Featured
+);
+
+public record SavePromotionRequest(
+    string? Id,
+    string Title,
+    string Excerpt,
+    string? Image,
+    int DiscountPercent,
+    string ValidUntil,
+    string[]? AppliesTo,
+    string[]? Details
+);
+
+public record SaveTestimonialRequest(
+    string? Id,
+    string Name,
+    string Location,
+    int Rating,
+    string Text,
+    string? Avatar,
+    string? Photo,
+    string? PhotoPos
+);
+
+public record SaveFaqRequest(string Q, string A);
 
 public record SlotDto(string Time, bool Available, int Remaining, string? Reason);
 

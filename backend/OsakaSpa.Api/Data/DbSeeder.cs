@@ -18,6 +18,18 @@ public static class DbSeeder
         else
         {
             await db.Database.EnsureCreatedAsync(ct);
+            if (db.Database.IsNpgsql())
+            {
+                // Ensure newly added tables exist on already-provisioned PostgreSQL databases (e.g. Render)
+                await db.Database.ExecuteSqlRawAsync(
+                    """
+                    CREATE TABLE IF NOT EXISTS "SiteSettings" (
+                        "Id" integer NOT NULL PRIMARY KEY,
+                        "ConfigJson" text NOT NULL,
+                        "UpdatedAt" timestamp with time zone NOT NULL
+                    );
+                    """, ct);
+            }
         }
 
         var seedPath = Path.Combine(AppContext.BaseDirectory, "Data", "seed-catalog.json");
@@ -201,6 +213,9 @@ public static class DbSeeder
 
         // 9. Seed default EmailSettings & per-branch NotificationEmail if not yet configured
         await SeedEmailSettingsAsync(db, config, ct);
+
+        // 10. Seed default SiteSettings (brand info, social links, home philosophy & stats)
+        await SeedSiteSettingsAsync(db, ct);
     }
 
     private static async Task SeedAdminAccountsAsync(OsakaDbContext db, IConfiguration config, ILogger logger, CancellationToken ct)
@@ -304,5 +319,68 @@ public static class DbSeeder
             }
             if (dirty) await db.SaveChangesAsync(ct);
         }
+    }
+
+    private static async Task SeedSiteSettingsAsync(OsakaDbContext db, CancellationToken ct)
+    {
+        if (await db.SiteSettings.AnyAsync(x => x.Id == 1, ct)) return;
+
+        var defaultConfig = new
+        {
+            site = new
+            {
+                name = "OSAKA SPA",
+                slogan = "Hệ thống dưỡng sinh Nhật Bản",
+                hotline = "0912 110 729",
+                hotlineRaw = "0912110729",
+                email = "osakaspa.tambang@gmail.com",
+                hours = "08:30 - 21:00 hàng ngày",
+                copyright = "Copyright © 2026 OSAKA SPA .All rights reserved. Designed by Vicogroup.vn",
+            },
+            socials = new[]
+            {
+                new { id = "facebook", label = "Facebook", href = "https://www.facebook.com/osakaspa", icon = "facebook" },
+                new { id = "messenger", label = "Messenger", href = "https://m.me/osakaspa", icon = "messenger" },
+                new { id = "tiktok", label = "Tiktok", href = "https://www.tiktok.com/@osakaspa", icon = "tiktok" },
+                new { id = "instagram", label = "Instagram", href = "https://www.instagram.com/osakaspa", icon = "instagram" },
+                new { id = "youtube", label = "Youtube", href = "https://www.youtube.com/@osakaspa", icon = "youtube" },
+                new { id = "gmail", label = "Gmail", href = "mailto:osakaspa.tambang@gmail.com", icon = "gmail" },
+            },
+            philosophy = new
+            {
+                script = "Triết lý của chúng tôi",
+                title = "Chạm đến sự thư thái – Đánh thức vẻ đẹp từ bên trong",
+                paragraph = "OSAKA SPA mang đến không gian chăm sóc sức khỏe và sắc đẹp theo phong cách dưỡng sinh Nhật Bản. Với các liệu trình gội đầu dưỡng sinh, massage trị liệu và chăm sóc da, chúng tôi hướng đến trải nghiệm thư giãn toàn diện, giúp khách hàng tái tạo năng lượng và chăm sóc bản thân mỗi ngày.",
+                bullets = new[]
+                {
+                    "Không gian thư giãn phong cách Nhật Bản.",
+                    "Liệu trình chăm sóc đa dạng.",
+                    "Đội ngũ nhân viên tận tâm.",
+                    "Chi phí hợp lý, minh bạch.",
+                },
+                image = "/assets/figma/934fa2558456016a.png",
+            },
+            stats = new[]
+            {
+                new { value = 10, suffix = "+", label = "Năm kinh nghiệm" },
+                new { value = 2500, suffix = "+", label = "Khách hàng tin chọn" },
+                new { value = 95, suffix = "%", label = "Mức độ hài lòng" },
+                new { value = 25, suffix = "+", label = "Kỹ thuật viên trị liệu" },
+            },
+            teamBanner = new
+            {
+                eyebrow = "chuyên môn - tận tâm - chuẩn mực",
+                title = "Đôi bàn tay chữa lành mọi mệt nhọc",
+                lead = "Đội ngũ hơn 25 kỹ thuật viên được đào tạo bài bản theo phương pháp dưỡng sinh Nhật Bản, luôn tận tâm trong từng liệu trình chăm sóc.",
+            },
+        };
+
+        db.SiteSettings.Add(new SiteSettingEntity
+        {
+            Id = 1,
+            ConfigJson = JsonSerializer.Serialize(defaultConfig),
+            UpdatedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync(ct);
     }
 }
