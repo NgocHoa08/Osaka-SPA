@@ -14,9 +14,10 @@ import { api, ApiError } from '../../lib/api';
 import { priceRange } from '../../lib/catalog';
 import { formatDateVn, formatPriceOrContact, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
+import { BannerAndBranchMediaManager } from './BannerAndBranchMediaManager';
 import { MediaPicker } from './MediaLibrary';
 
-export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home';
+export type CmsSubTab = 'pricing' | 'promotions' | 'testimonials' | 'faqs' | 'general' | 'home' | 'banners';
 
 /** Accepts "", "liên hệ", "0", "250000", "250.000", "250,000" -> integer (0 means "Liên hệ", NaN if invalid). */
 function parseVndInput(raw: string): number {
@@ -77,6 +78,7 @@ export function WebsiteContentManager({
     tabLabel: string;
     shortDesc: string;
     cardImage: string;
+    heroImage: string;
     featured: boolean;
   } | null>(null);
 
@@ -190,6 +192,7 @@ export function WebsiteContentManager({
       tabLabel: s.tabLabel,
       shortDesc: s.shortDesc,
       cardImage: s.cardImage,
+      heroImage: s.hero.image,
       featured: s.featured,
     });
   };
@@ -205,6 +208,7 @@ export function WebsiteContentManager({
         tabLabel: svcModal.tabLabel,
         shortDesc: svcModal.shortDesc,
         cardImage: svcModal.cardImage,
+        heroImage: svcModal.heroImage,
         featured: svcModal.featured,
       });
       await reloadCatalog();
@@ -529,9 +533,8 @@ export function WebsiteContentManager({
     }
   };
 
-  // Handlers: SiteConfig (General, Socials, Home Philosophy & Stats)
-  const onSaveSiteConfig = async (e: FormEvent) => {
-    e.preventDefault();
+  // Handlers: SiteConfig (General, Socials, Home Philosophy, Stats, Banners & Gallery)
+  const saveSiteConfig = async () => {
     setBusy(true);
     try {
       const hotlineRaw = cfgDraft.site.hotline.replace(/\D/g, '') || cfgDraft.site.hotlineRaw;
@@ -555,6 +558,11 @@ export function WebsiteContentManager({
     } finally {
       setBusy(false);
     }
+  };
+
+  const onSaveSiteConfig = async (e: FormEvent) => {
+    e.preventDefault();
+    await saveSiteConfig();
   };
 
   return (
@@ -1282,6 +1290,18 @@ export function WebsiteContentManager({
                   }
                 />
               </label>
+              <MediaPicker
+                label="Ảnh nền Banner đội ngũ cuối trang"
+                theme="light"
+                defaultFolder="promotions"
+                uploadFolder="promotions"
+                value={cfgDraft.teamBanner.image ?? img.bgTeam}
+                onChange={(url) =>
+                  setCfgDraft({ ...cfgDraft, teamBanner: { ...cfgDraft.teamBanner, image: url } })
+                }
+                onAuthError={onAuthError}
+                toast={toast}
+              />
             </div>
             <div className="art-editor__footer">
               <Button type="submit" size="lg" arrow={false} disabled={busy}>
@@ -1290,6 +1310,18 @@ export function WebsiteContentManager({
             </div>
           </div>
         </form>
+      )}
+
+      {/* ================= SUB-TAB 7: BANNERS & BRANCH IMAGES ================= */}
+      {subTab === 'banners' && (
+        <BannerAndBranchMediaManager
+          cfgDraft={cfgDraft}
+          setCfgDraft={setCfgDraft}
+          savingSiteConfig={busy}
+          onSaveSiteConfig={saveSiteConfig}
+          onAuthError={onAuthError}
+          toast={toast}
+        />
       )}
 
       {/* ================= MODAL: EDIT SERVICE CATEGORY ================= */}
@@ -1338,6 +1370,18 @@ export function WebsiteContentManager({
                   uploadFolder="services"
                   value={svcModal.cardImage}
                   onChange={(url) => setSvcModal({ ...svcModal, cardImage: url })}
+                  onAuthError={onAuthError}
+                  toast={toast}
+                />
+              </div>
+              <div className="bform__field">
+                <MediaPicker
+                  label="Ảnh Banner đầu trang dịch vụ"
+                  theme="dark"
+                  defaultFolder="services"
+                  uploadFolder="services"
+                  value={svcModal.heroImage}
+                  onChange={(url) => setSvcModal({ ...svcModal, heroImage: url })}
                   onAuthError={onAuthError}
                   toast={toast}
                 />

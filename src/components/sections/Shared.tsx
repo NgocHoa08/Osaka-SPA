@@ -5,7 +5,6 @@ import { icon, img } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import type { Testimonial } from '../../data/content';
-import { gallery as galleryImages } from '../../data/site';
 import { useCarousel, useCountUp, useInView, useResponsiveCount } from '../../hooks';
 import { BranchCard, TestimonialCard } from '../cards';
 import { Accordion, Arrow, Button, Lightbox, Ornament, Reveal, SectionTitle } from '../ui';
@@ -112,7 +111,7 @@ export function BranchesSection() {
 /* ---------------- FAQ ---------------- */
 export function FaqSection({
   items,
-  image = img.gallery5,
+  image,
   lead = 'Những thắc mắc thường gặp khi trải nghiệm dịch vụ tại Osaka Spa. Nếu chưa tìm thấy câu trả lời, hãy gọi hotline để được hỗ trợ.',
   bgOpacity = 0.53,
 }: {
@@ -123,6 +122,7 @@ export function FaqSection({
 }) {
   const { homeFaqs, siteConfig } = useCatalog();
   const site = siteConfig.site;
+  const faqImg = image || siteConfig.pageBanners.faq || img.gallery5;
   const list = items ?? homeFaqs;
   return (
     <section className="section faq" id="hoi-dap">
@@ -131,7 +131,7 @@ export function FaqSection({
       </div>
       <div className="container faq__grid">
         <Reveal className="faq__img">
-          <img src={image} alt="Không gian Osaka Spa" loading="lazy" />
+          <img src={faqImg} alt="Không gian Osaka Spa" loading="lazy" />
         </Reveal>
         <div className="faq__content">
           <SectionTitle>câu hỏi thường gặp</SectionTitle>
@@ -148,12 +148,15 @@ export function FaqSection({
 
 /* ---------------- Gallery ---------------- */
 export function GallerySection() {
+  const { siteConfig } = useCatalog();
+  const galleryImages = siteConfig.gallery;
   const perView = useResponsiveCount({ 0: 1.4, 600: 2.5, 900: 3.5, 1200: 5 });
   const whole = Math.floor(perView);
   const car = useCarousel({ count: galleryImages.length * 2, perView: whole, autoplay: 4000 });
   const [lightbox, setLightbox] = useState<number | null>(null);
   // Duplicate list so the full-bleed strip always has items to slide into
   const items = [...galleryImages, ...galleryImages];
+  if (!galleryImages.length) return null;
   return (
     <section className="section gallery" id="hinh-anh">
       <div className="container section-head section-head--center">
@@ -168,9 +171,9 @@ export function GallerySection() {
           style={{ '--per': perView, transform: `translateX(calc(${-car.index} * (100% + 25px) / var(--per)))` } as React.CSSProperties}
         >
           {items.map((g, i) => (
-            <li key={i}>
+            <li key={`${g.id}-${i}`}>
               <button type="button" onClick={() => setLightbox(i % galleryImages.length)} aria-label={`Xem ảnh: ${g.alt}`}>
-                <img src={g.src} alt={g.alt} loading="lazy" style={i % galleryImages.length === 1 ? { objectPosition: 'right center' } : undefined} />
+                <img src={g.src} alt={g.alt} loading="lazy" />
               </button>
             </li>
           ))}
@@ -191,7 +194,7 @@ export function TeamBanner() {
   return (
     <section className="team" id="lien-he-nhanh">
       <div className="bg-layer team__bg">
-        <img src={img.bgTeam} alt="" />
+        <img src={teamBanner.image || img.bgTeam} alt="" />
         <span className="team__overlay" />
       </div>
       <div className="container team__inner">

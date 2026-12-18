@@ -75,6 +75,37 @@ export interface TeamBannerConfig {
   eyebrow: string;
   title: string;
   lead: string;
+  image?: string;
+}
+
+export interface HeroSlideConfig {
+  id: string;
+  kind: 'image' | 'composed';
+  src: string;
+  alt: string;
+  to: string;
+  pos?: string;
+  eyebrow?: string;
+  title?: string;
+  text?: string;
+  cta?: string;
+}
+
+export interface GalleryPhotoConfig {
+  id: string;
+  src: string;
+  alt: string;
+}
+
+export interface PageBannersConfig {
+  about: string;
+  services: string;
+  pricing: string;
+  blog: string;
+  contact: string;
+  bookings: string;
+  whyChoose: string;
+  faq: string;
 }
 
 export interface SiteConfigData {
@@ -83,6 +114,9 @@ export interface SiteConfigData {
   philosophy: PhilosophyConfig;
   stats: StatItemConfig[];
   teamBanner: TeamBannerConfig;
+  heroSlides: HeroSlideConfig[];
+  gallery: GalleryPhotoConfig[];
+  pageBanners: PageBannersConfig;
 }
 
 export interface CatalogData {
@@ -593,6 +627,7 @@ export const api = {
       hours: string;
       capacity: number;
       notificationEmail?: string | null;
+      image?: string;
     },
   ) =>
     request<Branch>(`/api/admin/branches/${encodeURIComponent(id)}`, {
@@ -692,6 +727,7 @@ export const api = {
       cardImage?: string;
       cardImagePos?: string | null;
       featured: boolean;
+      heroImage?: string;
     },
   ) =>
     request<ServiceLanding>(`/api/admin/services/${encodeURIComponent(slug)}`, {

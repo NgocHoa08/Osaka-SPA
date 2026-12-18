@@ -895,4 +895,74 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
         // Cleanup
         Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(Authed(HttpMethod.Delete, $"/api/admin/articles/{renamed.Slug}", login.Token))).StatusCode);
     }
+
+    [Fact]
+    public async Task SuperAdmin_UpdatesBranchImage_ServiceHeroBanner_AndSiteBannersGallery()
+    {
+        var super = await LoginAsAsync("admin", "OsakaSpa@2026");
+
+        var catalogBefore = await _client.GetFromJsonAsync<CatalogDto>("/api/catalog");
+        var nt = catalogBefore!.Branches.First(b => b.Id == "nghia-tan");
+        var svc = catalogBefore.Services.First(s => s.Slug == "massage-tri-lieu");
+
+        // 1. Update branch image
+        var customBranchImg = "/api/media/med-branch-custom";
+        var putBranch = await _client.SendAsync(Authed(
+            HttpMethod.Put,
+            $"/api/admin/branches/{nt.Id}",
+            super.Token,
+            new UpdateBranchConfigRequest(nt.Name, nt.ShortName, nt.Address, nt.Phone, nt.Hours, nt.Capacity, nt.NotificationEmail, customBranchImg)));
+        Assert.Equal(HttpStatusCode.OK, putBranch.StatusCode);
+        var updatedBranch = await putBranch.Content.ReadFromJsonAsync<BranchDto>();
+        Assert.Equal(customBranchImg, updatedBranch!.Image);
+
+        // 2. Update service landing hero banner image
+        var customHeroImg = "/api/media/med-service-hero";
+        var putSvc = await _client.SendAsync(Authed(
+            HttpMethod.Put,
+            $"/api/admin/services/{svc.Slug}",
+            super.Token,
+            new UpdateServiceCategoryRequest(svc.Name, svc.TabLabel, svc.ShortDesc, svc.CardImage, svc.CardImagePos, svc.Featured, customHeroImg)));
+        Assert.Equal(HttpStatusCode.OK, putSvc.StatusCode);
+        var updatedSvc = await putSvc.Content.ReadFromJsonAsync<ServiceLandingDto>();
+        Assert.Equal(customHeroImg, updatedSvc!.Hero.GetProperty("image").GetString());
+
+        // 3. Save heroSlides, gallery, teamBanner.image & pageBanners in site-config
+        var originalCfg = await (await _client.SendAsync(Authed(HttpMethod.Get, "/api/admin/site-config", super.Token)))
+            .Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+
+        var bannerCfg = System.Text.Json.JsonDocument.Parse("""
+            {
+              "heroSlides": [
+                { "id": "slide-1", "kind": "image", "src": "/api/media/med-hero-1", "alt": "Banner Tết", "to": "/dich-vu" }
+              ],
+              "gallery": [
+                { "id": "gal-1", "src": "/api/media/med-gal-1", "alt": "Phòng trị liệu mới" }
+              ],
+              "pageBanners": {
+                "about": "/api/media/med-about",
+                "services": "/api/media/med-services"
+              }
+            }
+            """).RootElement;
+
+        var putCfg = await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, bannerCfg));
+        Assert.Equal(HttpStatusCode.OK, putCfg.StatusCode);
+
+        var catalogAfter = await _client.GetFromJsonAsync<CatalogDto>("/api/catalog");
+        Assert.Equal(customBranchImg, catalogAfter!.Branches.First(b => b.Id == nt.Id).Image);
+        Assert.Equal(customHeroImg, catalogAfter.Services.First(s => s.Slug == svc.Slug).Hero.GetProperty("image").GetString());
+        Assert.Equal("/api/media/med-hero-1", catalogAfter.SiteConfig!.Value.GetProperty("heroSlides")[0].GetProperty("src").GetString());
+        Assert.Equal("/api/media/med-gal-1", catalogAfter.SiteConfig!.Value.GetProperty("gallery")[0].GetProperty("src").GetString());
+        Assert.Equal("/api/media/med-about", catalogAfter.SiteConfig!.Value.GetProperty("pageBanners").GetProperty("about").GetString());
+
+        // Restore original values
+        await _client.SendAsync(Authed(
+            HttpMethod.Put, $"/api/admin/branches/{nt.Id}", super.Token,
+            new UpdateBranchConfigRequest(nt.Name, nt.ShortName, nt.Address, nt.Phone, nt.Hours, nt.Capacity, nt.NotificationEmail, nt.Image)));
+        await _client.SendAsync(Authed(
+            HttpMethod.Put, $"/api/admin/services/{svc.Slug}", super.Token,
+            new UpdateServiceCategoryRequest(svc.Name, svc.TabLabel, svc.ShortDesc, svc.CardImage, svc.CardImagePos, svc.Featured, svc.Hero.GetProperty("image").GetString())));
+        await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, originalCfg));
+    }
 }

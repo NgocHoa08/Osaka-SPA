@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { img } from '../assets';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
@@ -24,7 +23,7 @@ function countdown(min: number): string {
 export default function MyBookingsPage() {
   useDocumentTitle('Tra cứu lịch hẹn');
   const { toast, openBooking } = useUI();
-  const { findTreatment, findBranch } = useCatalog();
+  const { findTreatment, findBranch, siteConfig } = useCatalog();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const [input, setInput] = useState(query);
@@ -78,7 +77,7 @@ export default function MyBookingsPage() {
       <PageHero
         title="Tra cứu lịch hẹn"
         lead="Nhập số điện thoại hoặc mã lịch hẹn (VD: OSK-261217-AB12) để xem, thêm vào lịch hoặc hủy lịch hẹn."
-        image={img.gallery5}
+        image={siteConfig.pageBanners.bookings}
         crumbs={[{ label: 'Tra cứu lịch hẹn' }]}
       />
       <section className="page-section">

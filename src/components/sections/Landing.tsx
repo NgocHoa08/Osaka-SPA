@@ -284,7 +284,7 @@ export function LandingBooking({ service }: { service: ServiceLanding }) {
                   </button>
                   <button type="button" role="radio" aria-checked={active} className="tl-card" onClick={() => setBranchId(b.id)}>
                     <span className="tl-card__img">
-                      <img src={b.id === 'phu-do' ? img.branchNghiaTan : img.gallery5} alt="" loading="lazy" />
+                      <img src={b.image} alt={b.name} loading="lazy" />
                     </span>
                     <span className="tl-card__body">
                       <strong>{b.name}</strong>

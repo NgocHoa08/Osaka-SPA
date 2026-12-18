@@ -16,12 +16,80 @@ import {
 } from '../data/services';
 import {
   branches as fallbackBranches,
+  gallery as fallbackGallery,
   site as fallbackSite,
   socials as fallbackSocials,
   stats as fallbackStats,
   type Branch,
 } from '../data/site';
-import { api, resolveMediaUrl, type CatalogData, type FaqItem, type SiteConfigData } from '../lib/api';
+import {
+  api,
+  resolveMediaUrl,
+  type CatalogData,
+  type FaqItem,
+  type GalleryPhotoConfig,
+  type HeroSlideConfig,
+  type PageBannersConfig,
+  type SiteConfigData,
+} from '../lib/api';
+
+export const defaultHeroSlides: HeroSlideConfig[] = [
+  {
+    id: 'hero-1',
+    kind: 'image',
+    src: img.heroBanner1,
+    alt: 'OSAKA SPA – Tinh hoa chăm sóc sắc đẹp Nhật Bản, tận tâm cùng cô giáo Tâm Băng',
+    to: '/ve-chung-toi',
+  },
+  {
+    id: 'hero-2',
+    kind: 'image',
+    src: img.heroBanner2,
+    alt: 'Hệ thống dưỡng sinh Nhật Bản cùng cô giáo Tâm Băng – Dịch vụ đẳng cấp, mức giá bình dân',
+    to: '/dich-vu',
+  },
+  {
+    id: 'hero-3',
+    kind: 'composed',
+    src: img.landingHero,
+    pos: 'center 80%',
+    alt: 'Massage trị liệu Osaka Spa',
+    eyebrow: 'Massage trị liệu',
+    title: 'Đánh thức sự thư thái xua tan mọi căng cứng',
+    text: 'Massage cổ, vai, gáy, chân chuyên sâu – chỉ từ 250.000đ.',
+    cta: 'Khám phá ngay',
+    to: '/dich-vu/massage-tri-lieu',
+  },
+  {
+    id: 'hero-4',
+    kind: 'composed',
+    src: img.bgTeam,
+    pos: 'center 30%',
+    alt: 'Ưu đãi đặc biệt Osaka Spa',
+    eyebrow: 'Ưu đãi đặc biệt',
+    title: 'Giảm đến 50% cho tất cả liệu trình',
+    text: 'Thư giãn buổi tối 18:00 – 21:00 tại cả 3 cơ sở Osaka Spa.',
+    cta: 'Xem ưu đãi',
+    to: '/#uu-dai',
+  },
+];
+
+export const defaultGalleryPhotos: GalleryPhotoConfig[] = fallbackGallery.map((g, i) => ({
+  id: `gal-${i + 1}`,
+  src: g.src,
+  alt: g.alt,
+}));
+
+export const defaultPageBanners: PageBannersConfig = {
+  about: img.heroBanner2,
+  services: img.bgServices,
+  pricing: img.bgPromo,
+  blog: img.blogFeatured,
+  contact: img.branchLinhNam,
+  bookings: img.gallery5,
+  whyChoose: img.whyChoose,
+  faq: img.gallery5,
+};
 
 export const defaultSiteConfig: SiteConfigData = {
   site: { ...fallbackSite },
@@ -44,11 +112,16 @@ export const defaultSiteConfig: SiteConfigData = {
     eyebrow: 'chuyên môn - tận tâm - chuẩn mực',
     title: 'Đôi bàn tay chữa lành mọi mệt nhọc',
     lead: 'Đội ngũ hơn 25 kỹ thuật viên được đào tạo bài bản theo phương pháp dưỡng sinh Nhật Bản, luôn tận tâm trong từng liệu trình chăm sóc.',
+    image: img.bgTeam,
   },
+  heroSlides: defaultHeroSlides.map((s) => ({ ...s })),
+  gallery: defaultGalleryPhotos.map((g) => ({ ...g })),
+  pageBanners: { ...defaultPageBanners },
 };
 
 function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigData {
   if (!partial) return defaultSiteConfig;
+  const pb = partial.pageBanners;
   return {
     site: { ...defaultSiteConfig.site, ...(partial.site ?? {}) },
     socials: partial.socials?.length ? partial.socials : defaultSiteConfig.socials,
@@ -58,7 +131,38 @@ function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigDa
       bullets: partial.philosophy?.bullets?.length ? partial.philosophy.bullets : defaultSiteConfig.philosophy.bullets,
     },
     stats: partial.stats?.length ? partial.stats : defaultSiteConfig.stats,
-    teamBanner: { ...defaultSiteConfig.teamBanner, ...(partial.teamBanner ?? {}) },
+    teamBanner: {
+      ...defaultSiteConfig.teamBanner,
+      ...(partial.teamBanner ?? {}),
+      image: partial.teamBanner?.image?.trim() || defaultSiteConfig.teamBanner.image,
+    },
+    heroSlides: partial.heroSlides?.length
+      ? partial.heroSlides.map((s, i) => ({
+          ...s,
+          id: s.id || `hero-${i + 1}`,
+          kind: s.kind === 'composed' ? 'composed' : 'image',
+          src: s.src?.trim() || defaultHeroSlides[0].src,
+          alt: s.alt ?? '',
+          to: s.to ?? '',
+        }))
+      : defaultSiteConfig.heroSlides,
+    gallery: partial.gallery?.length
+      ? partial.gallery.map((g, i) => ({
+          id: g.id || `gal-${i + 1}`,
+          src: g.src?.trim() || defaultGalleryPhotos[0].src,
+          alt: g.alt ?? 'Không gian Osaka Spa',
+        }))
+      : defaultSiteConfig.gallery,
+    pageBanners: {
+      about: pb?.about?.trim() || defaultPageBanners.about,
+      services: pb?.services?.trim() || defaultPageBanners.services,
+      pricing: pb?.pricing?.trim() || defaultPageBanners.pricing,
+      blog: pb?.blog?.trim() || defaultPageBanners.blog,
+      contact: pb?.contact?.trim() || defaultPageBanners.contact,
+      bookings: pb?.bookings?.trim() || defaultPageBanners.bookings,
+      whyChoose: pb?.whyChoose?.trim() || defaultPageBanners.whyChoose,
+      faq: pb?.faq?.trim() || defaultPageBanners.faq,
+    },
   };
 }
 
@@ -101,7 +205,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         const normalized: CatalogData = {
           ...res,
           branches: res.branches.map((b) => ({ ...b, image: resolveMediaUrl(b.image) })),
-          services: res.services.map((s) => ({ ...s, cardImage: resolveMediaUrl(s.cardImage) })),
+          services: res.services.map((s) => ({
+            ...s,
+            cardImage: resolveMediaUrl(s.cardImage),
+            hero: s.hero ? { ...s.hero, image: resolveMediaUrl(s.hero.image) } : s.hero,
+          })),
           treatments: res.treatments.map((t) => ({ ...t, image: resolveMediaUrl(t.image) })),
           promotions: res.promotions.map((p) => ({ ...p, image: resolveMediaUrl(p.image) })),
           testimonials: res.testimonials.map((t) => ({
@@ -116,6 +224,34 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
                 philosophy: res.siteConfig.philosophy
                   ? { ...res.siteConfig.philosophy, image: resolveMediaUrl(res.siteConfig.philosophy.image) }
                   : res.siteConfig.philosophy,
+                teamBanner: res.siteConfig.teamBanner
+                  ? {
+                      ...res.siteConfig.teamBanner,
+                      image: res.siteConfig.teamBanner.image
+                        ? resolveMediaUrl(res.siteConfig.teamBanner.image)
+                        : res.siteConfig.teamBanner.image,
+                    }
+                  : res.siteConfig.teamBanner,
+                heroSlides: res.siteConfig.heroSlides?.map((s) => ({
+                  ...s,
+                  src: resolveMediaUrl(s.src),
+                })),
+                gallery: res.siteConfig.gallery?.map((g) => ({
+                  ...g,
+                  src: resolveMediaUrl(g.src),
+                })),
+                pageBanners: res.siteConfig.pageBanners
+                  ? {
+                      about: res.siteConfig.pageBanners.about ? resolveMediaUrl(res.siteConfig.pageBanners.about) : '',
+                      services: res.siteConfig.pageBanners.services ? resolveMediaUrl(res.siteConfig.pageBanners.services) : '',
+                      pricing: res.siteConfig.pageBanners.pricing ? resolveMediaUrl(res.siteConfig.pageBanners.pricing) : '',
+                      blog: res.siteConfig.pageBanners.blog ? resolveMediaUrl(res.siteConfig.pageBanners.blog) : '',
+                      contact: res.siteConfig.pageBanners.contact ? resolveMediaUrl(res.siteConfig.pageBanners.contact) : '',
+                      bookings: res.siteConfig.pageBanners.bookings ? resolveMediaUrl(res.siteConfig.pageBanners.bookings) : '',
+                      whyChoose: res.siteConfig.pageBanners.whyChoose ? resolveMediaUrl(res.siteConfig.pageBanners.whyChoose) : '',
+                      faq: res.siteConfig.pageBanners.faq ? resolveMediaUrl(res.siteConfig.pageBanners.faq) : '',
+                    }
+                  : res.siteConfig.pageBanners,
               }
             : res.siteConfig,
         };

@@ -140,7 +140,8 @@ public record UpdateServiceCategoryRequest(
     string ShortDesc,
     string? CardImage,
     string? CardImagePos,
-    bool Featured
+    bool Featured,
+    string? HeroImage = null
 );
 
 public record SavePromotionRequest(
@@ -269,7 +270,8 @@ public record UpdateBranchConfigRequest(
     string Phone,
     string Hours,
     int Capacity,
-    string? NotificationEmail = null
+    string? NotificationEmail = null,
+    string? Image = null
 );
 
 public record BranchEmailDto(string BranchId, string BranchName, string? NotificationEmail);

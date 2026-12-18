@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { img } from '../assets';
 import { ArticleCard } from '../components/cards';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
@@ -14,7 +13,7 @@ const PER_PAGE = 6;
 
 export default function BlogPage() {
   useDocumentTitle('Cẩm nang làm đẹp');
-  const { articles } = useCatalog();
+  const { articles, siteConfig } = useCatalog();
   const [params, setParams] = useSearchParams();
   const cat = params.get('cat') ?? 'Tất cả';
   const q = params.get('q') ?? '';
@@ -34,7 +33,7 @@ export default function BlogPage() {
       <PageHero
         title="Cẩm nang làm đẹp"
         lead="Kiến thức chăm sóc sức khỏe và bí quyết cân bằng thân – tâm từ đội ngũ Osaka Spa."
-        image={img.blogFeatured}
+        image={siteConfig.pageBanners.blog}
         crumbs={[{ label: 'Cẩm nang làm đẹp' }]}
       />
       <section className="page-section">

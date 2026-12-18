@@ -26,7 +26,7 @@ import {
 } from '../components/admin/AdminIcons';
 import { ArticleManager } from '../components/admin/ArticleManager';
 import { EmailConfigPanel } from '../components/admin/EmailConfigPanel';
-import { MediaLibraryPanel } from '../components/admin/MediaLibrary';
+import { MediaLibraryPanel, MediaPicker } from '../components/admin/MediaLibrary';
 import { WebsiteContentManager, type CmsSubTab } from '../components/admin/WebsiteContentManager';
 import { Button, Logo, Modal } from '../components/ui';
 import { useCatalog, type Article, type Branch } from '../context/CatalogContext';
@@ -65,7 +65,8 @@ type AdminSection =
   | 'cms-testimonials'
   | 'cms-faqs'
   | 'cms-general'
-  | 'cms-home';
+  | 'cms-home'
+  | 'cms-banners';
 
 type SidebarGroupId = 'admin' | 'orders' | 'services' | 'articles' | 'marketing';
 
@@ -88,6 +89,7 @@ interface BranchDraft {
   hours: string;
   capacity: string;
   notificationEmail: string;
+  image: string;
 }
 
 const emptySummary: AdminSummary = {
@@ -133,6 +135,7 @@ const CMS_SECTION_MAP: Partial<Record<AdminSection, CmsSubTab>> = {
   'cms-faqs': 'faqs',
   'cms-general': 'general',
   'cms-home': 'home',
+  'cms-banners': 'banners',
 };
 
 const SECTION_META: Record<AdminSection, { title: string; subtitle: string; icon: ReactNode }> = {
@@ -205,6 +208,11 @@ const SECTION_META: Record<AdminSection, { title: string; subtitle: string; icon
     title: 'Trang chủ (Triết lý & Con số)',
     subtitle: 'Chỉnh sửa mục Triết lý Osaka Spa và các con số ấn tượng hiển thị ngoài trang chủ',
     icon: <IconHome size={22} />,
+  },
+  'cms-banners': {
+    title: 'Banner & Hình ảnh cơ sở',
+    subtitle: 'Thay đổi banner trượt trang chủ, ảnh đại diện từng chi nhánh, bộ ảnh không gian và banner các trang con',
+    icon: <IconImage size={22} />,
   },
 };
 
@@ -385,6 +393,7 @@ export default function AdminPage() {
           hours: b.hours,
           capacity: String(b.capacity),
           notificationEmail: b.notificationEmail ?? '',
+          image: b.image,
         };
       }
       return next;
@@ -790,6 +799,7 @@ export default function AdminPage() {
           hours: '',
           capacity: '5',
           notificationEmail: '',
+          image: '',
         }),
         [field]: value,
       },
@@ -814,6 +824,7 @@ export default function AdminPage() {
         hours: draft.hours,
         capacity: cap,
         notificationEmail: draft.notificationEmail.trim() || '',
+        image: draft.image.trim() || b.image,
       });
       await reloadCatalog();
       setBranchDrafts((prev) => ({
@@ -826,6 +837,7 @@ export default function AdminPage() {
           hours: updated.hours,
           capacity: String(updated.capacity),
           notificationEmail: updated.notificationEmail ?? '',
+          image: updated.image,
         },
       }));
       await loadAccounts();
@@ -1387,6 +1399,15 @@ export default function AdminPage() {
                       onClick={() => navigate('cms-home')}
                     >
                       <span>Triết lý &amp; Con số</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`adm-subitem ${section === 'cms-banners' ? 'is-active' : ''}`}
+                      onClick={() => navigate('cms-banners')}
+                    >
+                      <span>Banner &amp; Ảnh cơ sở</span>
                     </button>
                   </li>
                 </ul>
@@ -2240,6 +2261,16 @@ export default function AdminPage() {
           {/* ================= SECTION: BRANCH CONFIG (SuperAdmin) ================= */}
           {section === 'branches' && isSuperAdmin && (
             <div className="adm-panel">
+              <div className="admin-subhead" style={{ marginBottom: 16 }}>
+                <p>Chỉnh sửa hình ảnh đại diện, thông tin liên hệ, số giường và email nhận đơn cho từng chi nhánh.</p>
+                <button
+                  type="button"
+                  className="btn btn--outline"
+                  onClick={() => navigate('cms-banners')}
+                >
+                  Quản lý Banner &amp; Bộ ảnh không gian →
+                </button>
+              </div>
               <div className="branch-config-grid">
                 {branches.map((b) => {
                   const draft = branchDrafts[b.id] ?? {
@@ -2250,6 +2281,7 @@ export default function AdminPage() {
                     hours: b.hours,
                     capacity: String(b.capacity),
                     notificationEmail: b.notificationEmail ?? '',
+                    image: b.image,
                   };
                   const saving = savingBranchId === b.id;
                   return (
@@ -2281,6 +2313,16 @@ export default function AdminPage() {
                       </div>
 
                       <div className="branch-config-card__fields">
+                        <MediaPicker
+                          label="Ảnh đại diện cơ sở"
+                          theme="light"
+                          defaultFolder="space"
+                          uploadFolder="space"
+                          value={draft.image}
+                          onChange={(url) => onBranchDraftChange(b.id, 'image', url)}
+                          onAuthError={handleAuthError}
+                          toast={toast}
+                        />
                         <label className="cfg-field">
                           <span>Tên hiển thị</span>
                           <input

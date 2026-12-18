@@ -52,6 +52,10 @@ export const BUILTIN_MEDIA: BuiltInMediaItem[] = [
   { id: 'builtin-philosophy', title: 'Triết lý dưỡng sinh Osaka Spa', url: img.philosophy, folder: 'promotions', fileName: 'triet-ly-osaka-spa.png' },
   { id: 'builtin-why', title: 'Vì sao chọn Osaka Spa', url: img.whyChoose, folder: 'promotions', fileName: 'vi-sao-chon-osaka.png' },
   { id: 'builtin-lhero', title: 'Banner trang dịch vụ', url: img.landingHero, folder: 'promotions', fileName: 'banner-dich-vu.png' },
+  { id: 'builtin-bg-team', title: 'Banner đội ngũ cuối trang', url: img.bgTeam, folder: 'promotions', fileName: 'banner-doi-ngu.png' },
+  { id: 'builtin-bg-services', title: 'Banner nền danh mục dịch vụ', url: img.bgServices, folder: 'promotions', fileName: 'banner-nen-dich-vu.png' },
+  { id: 'builtin-bg-promo', title: 'Banner nền ưu đãi & bảng giá', url: img.bgPromo, folder: 'promotions', fileName: 'banner-nen-uu-dai.png' },
+  { id: 'builtin-blog-featured', title: 'Banner Cẩm nang làm đẹp', url: img.blogFeatured, folder: 'promotions', fileName: 'banner-cam-nang.png' },
 
   // Spaces & Branches
   { id: 'builtin-branch-nt', title: 'Không gian cơ sở Nghĩa Tân', url: img.branchNghiaTan, folder: 'space', fileName: 'co-so-nghia-tan.png' },

@@ -13,42 +13,13 @@ import { Stats } from './Shared';
 import './sections.css';
 
 /* ================= Hero carousel ================= */
-type Slide =
-  | { kind: 'image'; src: string; alt: string; to?: string }
-  | { kind: 'composed'; src: string; pos?: string; eyebrow: string; title: string; text: string; cta: string; to: string };
-
-const slides: Slide[] = [
-  { kind: 'image', src: img.heroBanner1, alt: 'OSAKA SPA – Tinh hoa chăm sóc sắc đẹp Nhật Bản, tận tâm cùng cô giáo Tâm Băng', to: '/ve-chung-toi' },
-  { kind: 'image', src: img.heroBanner2, alt: 'Hệ thống dưỡng sinh Nhật Bản cùng cô giáo Tâm Băng – Dịch vụ đẳng cấp, mức giá bình dân', to: '/dich-vu' },
-  {
-    kind: 'composed',
-    src: img.landingHero,
-    pos: 'center 80%',
-    eyebrow: 'Massage trị liệu',
-    title: 'Đánh thức sự thư thái xua tan mọi căng cứng',
-    text: 'Massage cổ, vai, gáy, chân chuyên sâu – chỉ từ 250.000đ.',
-    cta: 'Khám phá ngay',
-    to: '/dich-vu/massage-tri-lieu',
-  },
-  {
-    kind: 'composed',
-    src: img.bgTeam,
-    pos: 'center 30%',
-    eyebrow: 'Ưu đãi đặc biệt',
-    title: 'Giảm đến 50% cho tất cả liệu trình',
-    text: 'Thư giãn buổi tối 18:00 – 21:00 tại cả 3 cơ sở Osaka Spa.',
-    cta: 'Xem ưu đãi',
-    to: '/#uu-dai',
-  },
-];
-
 export function HeroCarousel() {
-  const { treatmentsOf } = useCatalog();
-  const liveSlides = useMemo<Slide[]>(() => {
+  const { treatmentsOf, siteConfig } = useCatalog();
+  const liveSlides = useMemo(() => {
     const therapy = treatmentsOf('massage-tri-lieu').filter((t) => t.price > 0);
     const minTherapyPrice = therapy.length ? Math.min(...therapy.map((t) => t.price)) : 0;
-    return slides.map((s) =>
-      s.kind === 'composed' && s.to === '/dich-vu/massage-tri-lieu'
+    return siteConfig.heroSlides.map((s) =>
+      s.kind === 'composed' && s.to === '/dich-vu/massage-tri-lieu' && (s.text ?? '').includes('chỉ từ')
         ? {
             ...s,
             text:
@@ -58,13 +29,13 @@ export function HeroCarousel() {
           }
         : s,
     );
-  }, [treatmentsOf]);
+  }, [treatmentsOf, siteConfig.heroSlides]);
   const car = useCarousel({ count: liveSlides.length, perView: 1, autoplay: 5500 });
   return (
     <section className="hero" aria-roledescription="carousel" aria-label="Banner" {...car.swipe} tabIndex={0}>
       <div className="hero__track" style={{ transform: `translateX(${-car.index * 100}%)` }}>
         {liveSlides.map((s, i) => (
-          <div key={i} className="hero__slide" aria-hidden={i !== car.index} role="group" aria-label={`${i + 1} / ${liveSlides.length}`}>
+          <div key={s.id || i} className="hero__slide" aria-hidden={i !== car.index} role="group" aria-label={`${i + 1} / ${liveSlides.length}`}>
             {s.kind === 'image' ? (
               s.to ? (
                 <Link to={s.to} tabIndex={i === car.index ? 0 : -1} draggable={false}>
@@ -75,15 +46,17 @@ export function HeroCarousel() {
               )
             ) : (
               <div className="hero__composed">
-                <img src={s.src} alt="" style={{ objectPosition: s.pos }} draggable={false} loading="lazy" />
+                <img src={s.src} alt={s.alt} style={{ objectPosition: s.pos }} draggable={false} loading="lazy" />
                 <span className="hero__shade" />
                 <div className="container hero__copy">
-                  <p className="hero__eyebrow">{s.eyebrow}</p>
-                  <h2 className="display hero__title">{s.title}</h2>
-                  <p className="hero__text">{s.text}</p>
-                  <Button to={s.to} size="lg">
-                    {s.cta}
-                  </Button>
+                  {s.eyebrow && <p className="hero__eyebrow">{s.eyebrow}</p>}
+                  {s.title && <h2 className="display hero__title">{s.title}</h2>}
+                  {s.text && <p className="hero__text">{s.text}</p>}
+                  {s.cta && (
+                    <Button to={s.to || '/dich-vu'} size="lg">
+                      {s.cta}
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
@@ -161,7 +134,7 @@ export function FeaturedServices() {
 
 /* ================= Promotions + Why choose us ================= */
 export function PromoAndWhy({ showPromos = true }: { showPromos?: boolean }) {
-  const { promotions, findService, treatmentsOf } = useCatalog();
+  const { promotions, findService, treatmentsOf, siteConfig } = useCatalog();
   const promos = useMemo(() => activePromotions(new Date(), promotions), [promotions]);
   const perView = useResponsiveCount({ 0: 1, 640: 2, 1024: 3 });
   const car = useCarousel({ count: promos.length, perView, autoplay: 0 });
@@ -224,7 +197,7 @@ export function PromoAndWhy({ showPromos = true }: { showPromos?: boolean }) {
             </Reveal>
           ))}
           <Reveal className="why__img">
-            <img src={img.whyChoose} alt="Kỹ thuật viên Osaka Spa thực hiện liệu trình massage" loading="lazy" />
+            <img src={siteConfig.pageBanners.whyChoose || img.whyChoose} alt="Kỹ thuật viên Osaka Spa thực hiện liệu trình massage" loading="lazy" />
           </Reveal>
         </div>
       </div>

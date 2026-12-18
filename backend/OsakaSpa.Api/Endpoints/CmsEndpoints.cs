@@ -41,7 +41,7 @@ public static partial class CmsEndpoints
                 return Results.BadRequest(new { message = "Dữ liệu cấu hình website không hợp lệ." });
 
             var json = payload.GetRawText();
-            if (json.Length > 50_000)
+            if (json.Length > 200_000)
                 return Results.BadRequest(new { message = "Nội dung cấu hình quá lớn." });
 
             var row = await db.SiteSettings.FirstOrDefaultAsync(x => x.Id == 1, ct);
@@ -76,6 +76,23 @@ public static partial class CmsEndpoints
             if (!string.IsNullOrWhiteSpace(req.CardImage)) item.CardImage = req.CardImage.Trim();
             item.CardImagePos = string.IsNullOrWhiteSpace(req.CardImagePos) ? null : req.CardImagePos.Trim();
             item.Featured = req.Featured;
+
+            if (!string.IsNullOrWhiteSpace(req.HeroImage))
+            {
+                var heroImg = req.HeroImage.Trim();
+                if (heroImg.Length > 300)
+                    return Results.BadRequest(new { message = "Đường dẫn ảnh banner dịch vụ tối đa 300 ký tự." });
+                try
+                {
+                    var heroNode = System.Text.Json.Nodes.JsonNode.Parse(item.HeroJson)?.AsObject();
+                    if (heroNode is not null)
+                    {
+                        heroNode["image"] = heroImg;
+                        item.HeroJson = heroNode.ToJsonString();
+                    }
+                }
+                catch { /* preserve existing HeroJson if malformed */ }
+            }
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(item.ToDto());

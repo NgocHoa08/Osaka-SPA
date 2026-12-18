@@ -673,6 +673,9 @@ public static partial class AdminEndpoints
             if (notifEmail is not null && !BookingLogic.IsValidEmail(notifEmail))
                 return Results.BadRequest(new { message = "Email nhận đơn của cơ sở không hợp lệ." });
 
+            if (req.Image is not null && req.Image.Trim().Length > 300)
+                return Results.BadRequest(new { message = "Đường dẫn ảnh cơ sở tối đa 300 ký tự." });
+
             branch.Name = req.Name.Trim();
             branch.ShortName = string.IsNullOrWhiteSpace(req.ShortName) ? branch.ShortName : req.ShortName.Trim();
             branch.Address = req.Address.Trim();
@@ -680,6 +683,7 @@ public static partial class AdminEndpoints
             branch.Hours = string.IsNullOrWhiteSpace(req.Hours) ? branch.Hours : req.Hours.Trim();
             branch.Capacity = req.Capacity;
             if (req.NotificationEmail is not null) branch.NotificationEmail = notifEmail;
+            if (!string.IsNullOrWhiteSpace(req.Image)) branch.Image = req.Image.Trim();
 
             await db.SaveChangesAsync(ct);
             return Results.Ok(branch.ToDto());

@@ -1,4 +1,3 @@
-import { img } from '../assets';
 import { ServiceCard } from '../components/cards';
 import { FavoriteTreatments } from '../components/sections/Home';
 import { FaqSection } from '../components/sections/Shared';
@@ -14,13 +13,13 @@ import './pages.css';
 export default function ServicesPage() {
   useDocumentTitle('Dịch vụ');
   const { openBooking } = useUI();
-  const { services, treatments, treatmentsOf } = useCatalog();
+  const { services, treatments, treatmentsOf, siteConfig } = useCatalog();
   return (
     <>
       <PageHero
         title="Dịch vụ tại Osaka Spa"
         lead="Gội đầu dưỡng sinh, massage trị liệu, chăm sóc da mặt và sắc đẹp theo phong cách dưỡng sinh Nhật Bản."
-        image={img.bgServices}
+        image={siteConfig.pageBanners.services}
         crumbs={[{ label: 'Dịch vụ' }]}
       />
       <section className="page-section">

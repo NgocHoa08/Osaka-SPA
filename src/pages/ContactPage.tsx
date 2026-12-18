@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { img } from '../assets';
 import { BookingForm } from '../components/booking/BookingForm';
 import { FaqSection } from '../components/sections/Shared';
 import { Button } from '../components/ui';
@@ -22,7 +21,7 @@ export default function ContactPage() {
       <PageHero
         title="Liên hệ & đặt lịch"
         lead={`Hotline ${site.hotline} · ${site.hours}`}
-        image={img.branchLinhNam}
+        image={siteConfig.pageBanners.contact}
         crumbs={[{ label: 'Liên hệ' }]}
       />
       <section className="page-section">

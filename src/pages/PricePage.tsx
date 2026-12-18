@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { img } from '../assets';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
@@ -13,7 +12,7 @@ import './pages.css';
 export default function PricePage() {
   useDocumentTitle('Bảng giá');
   const { openBooking } = useUI();
-  const { services, treatments } = useCatalog();
+  const { services, treatments, siteConfig } = useCatalog();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'all';
   const q = params.get('q') ?? '';
@@ -34,7 +33,7 @@ export default function PricePage() {
       <PageHero
         title="Bảng giá dịch vụ"
         lead="Giá niêm yết minh bạch cho từng liệu trình. Nhóm từ 2 người giảm 5%, từ 4 người giảm 10%."
-        image={img.bgPromo}
+        image={siteConfig.pageBanners.pricing}
         crumbs={[{ label: 'Bảng giá' }]}
       />
       <section className="page-section">
