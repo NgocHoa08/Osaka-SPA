@@ -140,8 +140,11 @@ public static class CatalogEndpoints
             if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2)
                 return Results.Ok(new SearchResponseDto([], [], []));
 
-            var services = await db.ServiceCategories.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
-            var treatments = await db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct);
+            var services = await db.ServiceCategories.AsNoTracking().Where(x => x.Featured).OrderBy(x => x.SortOrder).ToListAsync(ct);
+            var activeSlugs = services.Select(s => s.Slug).ToHashSet(StringComparer.Ordinal);
+            var treatments = (await db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(ct))
+                .Where(t => activeSlugs.Contains(t.CategoryId))
+                .ToList();
             var articles = await db.Articles.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
 
             var matchedServices = TextSearch.Search(services, q, s =>

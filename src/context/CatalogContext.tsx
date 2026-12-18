@@ -117,6 +117,7 @@ export const defaultSiteConfig: SiteConfigData = {
   heroSlides: defaultHeroSlides.map((s) => ({ ...s })),
   gallery: defaultGalleryPhotos.map((g) => ({ ...g })),
   pageBanners: { ...defaultPageBanners },
+  faqHotline: '',
 };
 
 function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigData {
@@ -163,11 +164,16 @@ function mergeSiteConfig(partial?: Partial<SiteConfigData> | null): SiteConfigDa
       whyChoose: pb?.whyChoose?.trim() || defaultPageBanners.whyChoose,
       faq: pb?.faq?.trim() || defaultPageBanners.faq,
     },
+    faqHotline: partial.faqHotline?.trim() ?? '',
   };
 }
 
 interface CatalogContextValue extends Omit<CatalogData, 'siteConfig'> {
   siteConfig: SiteConfigData;
+  /** Visible service categories (featured = true) shown to public visitors. */
+  activeServices: ServiceLanding[];
+  /** Treatments belonging to visible service categories. */
+  activeTreatments: Treatment[];
   loadedFromApi: boolean;
   loadingCatalog: boolean;
   reloadCatalog: () => Promise<void>;
@@ -273,10 +279,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CatalogContextValue>(() => {
     const siteConfig = mergeSiteConfig(data.siteConfig);
+    const activeServices = data.services.filter((s) => s.featured);
+    const activeSlugs = new Set(activeServices.map((s) => s.slug));
+    const activeTreatments = data.treatments.filter((t) => activeSlugs.has(t.categoryId));
     return {
       branches: data.branches,
       services: data.services,
+      activeServices,
       treatments: data.treatments,
+      activeTreatments,
       promotions: data.promotions,
       testimonials: data.testimonials,
       articles: data.articles,
@@ -289,8 +300,8 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       findService: (slug) => data.services.find((s) => s.slug === slug),
       findTreatment: (id) => data.treatments.find((t) => t.id === id),
       treatmentsOf: (categoryId) => data.treatments.filter((t) => t.categoryId === categoryId),
-      featuredServices: () => data.services.filter((s) => s.featured),
-      otherServices: (slug, limit = 4) => data.services.filter((s) => s.slug !== slug).slice(0, limit),
+      featuredServices: () => activeServices,
+      otherServices: (slug, limit = 4) => activeServices.filter((s) => s.slug !== slug).slice(0, limit),
       findArticle: (slug) => data.articles.find((a) => a.slug === slug),
     };
   }, [data, loadedFromApi, loadingCatalog, reloadCatalog]);
@@ -301,10 +312,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 export function useCatalog(): CatalogContextValue {
   const ctx = useContext(CatalogContext);
   if (!ctx) {
+    const activeServices = initialCatalog.services.filter((s) => s.featured);
+    const activeSlugs = new Set(activeServices.map((s) => s.slug));
+    const activeTreatments = initialCatalog.treatments.filter((t) => activeSlugs.has(t.categoryId));
     return {
       branches: initialCatalog.branches,
       services: initialCatalog.services,
+      activeServices,
       treatments: initialCatalog.treatments,
+      activeTreatments,
       promotions: initialCatalog.promotions,
       testimonials: initialCatalog.testimonials,
       articles: initialCatalog.articles,
@@ -317,8 +333,8 @@ export function useCatalog(): CatalogContextValue {
       findService: (slug) => initialCatalog.services.find((s) => s.slug === slug),
       findTreatment: (id) => initialCatalog.treatments.find((t) => t.id === id),
       treatmentsOf: (categoryId) => initialCatalog.treatments.filter((t) => t.categoryId === categoryId),
-      featuredServices: () => initialCatalog.services.filter((s) => s.featured),
-      otherServices: (slug, limit = 4) => initialCatalog.services.filter((s) => s.slug !== slug).slice(0, limit),
+      featuredServices: () => activeServices,
+      otherServices: (slug, limit = 4) => activeServices.filter((s) => s.slug !== slug).slice(0, limit),
       findArticle: (slug) => initialCatalog.articles.find((a) => a.slug === slug),
     };
   }

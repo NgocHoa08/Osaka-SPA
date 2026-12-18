@@ -1,12 +1,12 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { img } from '../assets';
 import { Button } from '../components/ui';
-import { site } from '../data/site';
+import { useCatalog } from '../context/CatalogContext';
 import { useDocumentTitle } from '../hooks';
 import { PageHero } from './PageHero';
 import './pages.css';
 
-const policies: Record<string, { title: string; sections: { h: string; p?: string; ul?: string[] }[] }> = {
+function buildPolicies(email: string, hotline: string): Record<string, { title: string; sections: { h: string; p?: string; ul?: string[] }[] }> {
+  return {
   'dieu-khoan': {
     title: 'Điều khoản dịch vụ',
     sections: [
@@ -33,19 +33,21 @@ const policies: Record<string, { title: string; sections: { h: string; p?: strin
         ul: ['Xác nhận, nhắc lịch và chăm sóc khách hàng sau liệu trình.', 'Thông báo chương trình ưu đãi (bạn có thể từ chối bất cứ lúc nào).', 'Cải thiện chất lượng dịch vụ.'],
       },
       { h: '3. Bảo mật dữ liệu', p: 'Osaka Spa cam kết không bán, trao đổi hay chia sẻ thông tin cá nhân của khách hàng cho bên thứ ba khi chưa được sự đồng ý.' },
-      { h: '4. Quyền của khách hàng', p: `Bạn có quyền yêu cầu xem, chỉnh sửa hoặc xóa thông tin cá nhân bằng cách liên hệ ${site.email} hoặc hotline ${site.hotline}.` },
+      { h: '4. Quyền của khách hàng', p: `Bạn có quyền yêu cầu xem, chỉnh sửa hoặc xóa thông tin cá nhân bằng cách liên hệ ${email} hoặc hotline ${hotline}.` },
     ],
   },
 };
+}
 
 export default function PolicyPage() {
   const { type = '' } = useParams();
-  const policy = policies[type];
+  const { siteConfig } = useCatalog();
+  const policy = buildPolicies(siteConfig.site.email, siteConfig.site.hotline)[type];
   useDocumentTitle(policy?.title ?? '');
   if (!policy) return <Navigate to="/404" replace />;
   return (
     <>
-      <PageHero title={policy.title} image={img.bgServices} crumbs={[{ label: policy.title }]} />
+      <PageHero title={policy.title} image={siteConfig.pageBanners.services} crumbs={[{ label: policy.title }]} />
       <section className="page-section">
         <div className="container prose">
           {policy.sections.map((s) => (

@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
-import { site } from '../data/site';
 import { useDocumentTitle } from '../hooks';
 import { api } from '../lib/api';
 import { canCancel, minutesUntil, statusLabel, type Booking } from '../lib/booking';
@@ -24,6 +23,7 @@ export default function MyBookingsPage() {
   useDocumentTitle('Tra cứu lịch hẹn');
   const { toast, openBooking } = useUI();
   const { findTreatment, findBranch, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const [input, setInput] = useState(query);

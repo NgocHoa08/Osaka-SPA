@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
 import { img } from '../../assets';
@@ -248,9 +248,22 @@ export function PromoAndWhy({ showPromos = true }: { showPromos?: boolean }) {
 
 /* ================= Favourite treatments (tabs) ================= */
 export function FavoriteTreatments({ defaultTab = 'massage-tri-lieu' }: { defaultTab?: string }) {
-  const { services, treatmentsOf } = useCatalog();
+  const { activeServices, treatmentsOf } = useCatalog();
+  const { openConsult } = useUI();
   const [tab, setTab] = useState(defaultTab);
-  const list = treatmentsOf(tab).slice(0, 4);
+
+  useEffect(() => {
+    if (!activeServices.length) return;
+    if (!activeServices.some((s) => s.slug === tab)) {
+      setTab(activeServices[0].slug);
+    }
+  }, [activeServices, tab]);
+
+  const activeService = activeServices.find((s) => s.slug === tab) ?? activeServices[0];
+  const currentTab = activeService?.slug ?? tab;
+  const list = treatmentsOf(currentTab);
+  if (!activeServices.length) return null;
+
   return (
     <section className="section fav" id="lieu-trinh">
       <div className="container">
@@ -261,28 +274,39 @@ export function FavoriteTreatments({ defaultTab = 'massage-tri-lieu' }: { defaul
           </p>
         </div>
         <div className="tabs" role="tablist" aria-label="Danh mục liệu trình">
-          {services.map((s) => (
+          {activeServices.map((s) => (
             <button
               key={s.slug}
               type="button"
               role="tab"
-              aria-selected={tab === s.slug}
-              className={`tabs__tab ${tab === s.slug ? 'is-active' : ''}`}
+              aria-selected={currentTab === s.slug}
+              className={`tabs__tab ${currentTab === s.slug ? 'is-active' : ''}`}
               onClick={() => setTab(s.slug)}
             >
               {s.tabLabel}
             </button>
           ))}
         </div>
-        <div className="fav__grid" role="tabpanel" key={tab}>
-          {list.map((t) => (
-            <div key={t.id} className="fav__item">
-              <TreatmentItem treatment={t} />
-            </div>
-          ))}
-        </div>
+        {list.length === 0 ? (
+          <div className="fav__empty" role="tabpanel" key={currentTab}>
+            <p>
+              Hiện đang cập nhật danh sách liệu trình cho mục <strong>{activeService?.name}</strong>. Vui lòng liên hệ để nhận tư vấn và bảng giá chi tiết.
+            </p>
+            <Button arrow={false} onClick={() => openConsult(activeService?.name)}>
+              Nhận tư vấn miễn phí
+            </Button>
+          </div>
+        ) : (
+          <div className="fav__grid" role="tabpanel" key={currentTab}>
+            {list.map((t) => (
+              <div key={t.id} className="fav__item">
+                <TreatmentItem treatment={t} />
+              </div>
+            ))}
+          </div>
+        )}
         <p className="fav__more">
-          <Link to={`/bang-gia?tab=${tab}`} className="more-link">
+          <Link to={`/bang-gia?tab=${currentTab}`} className="more-link">
             Xem bảng giá đầy đủ →
           </Link>
         </p>

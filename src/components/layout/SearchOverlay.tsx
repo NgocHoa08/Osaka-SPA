@@ -3,10 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { icon } from '../../assets';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
-import { site } from '../../data/site';
 import { useBodyLock } from '../../hooks';
 import { api, type SearchResponse } from '../../lib/api';
-import { formatVnd } from '../../lib/format';
+import { formatPriceOrContact } from '../../lib/format';
 import { highlight, search } from '../../lib/text';
 import { Highlighted } from '../ui';
 import './layout.css';
@@ -15,7 +14,8 @@ const SUGGESTIONS = ['Massage cổ vai gáy', 'Gội đầu', 'Chăm sóc da', '
 
 export function SearchOverlay() {
   const { searchOpen, closeSearch, openBooking } = useUI();
-  const { services, treatments, articles } = useCatalog();
+  const { activeServices, activeTreatments, articles, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const [q, setQ] = useState('');
   const [results, setResults] = useState<SearchResponse | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -49,8 +49,8 @@ export function SearchOverlay() {
           if ((err as Error).name === 'AbortError') return;
           // Fallback to local search if server is unreachable
           setResults({
-            services: search(services, trimmed, (s) => ({ title: s.name, text: s.shortDesc, keywords: [s.intro.lead] })).slice(0, 5),
-            treatments: search(treatments, trimmed, (t) => ({ title: t.name, text: t.description })).slice(0, 6),
+            services: search(activeServices, trimmed, (s) => ({ title: s.name, text: s.shortDesc, keywords: [s.intro.lead] })).slice(0, 5),
+            treatments: search(activeTreatments, trimmed, (t) => ({ title: t.name, text: t.description })).slice(0, 6),
             articles: search(articles, trimmed, (a) => ({ title: a.title, text: a.excerpt, keywords: [a.category] })).slice(0, 5),
           });
         });
@@ -60,7 +60,7 @@ export function SearchOverlay() {
       window.clearTimeout(timer);
       ac.abort();
     };
-  }, [q, searchOpen, services, treatments, articles]);
+  }, [q, searchOpen, activeServices, activeTreatments, articles]);
 
   if (!searchOpen) return null;
   const total = results ? results.services.length + results.treatments.length + results.articles.length : 0;
@@ -158,7 +158,7 @@ export function SearchOverlay() {
                       </strong>
                       <small>{t.description}</small>
                     </span>
-                    <span className="search__price">{formatVnd(t.price)}</span>
+                    <span className="search__price">{formatPriceOrContact(t.price)}</span>
                   </button>
                 </li>
               ))}

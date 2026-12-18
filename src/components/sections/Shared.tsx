@@ -122,8 +122,14 @@ export function FaqSection({
 }) {
   const { homeFaqs, siteConfig } = useCatalog();
   const site = siteConfig.site;
+  const faqPhone = siteConfig.faqHotline?.trim() || site.hotline;
+  const faqPhoneRaw = faqPhone.replace(/\D/g, '') || site.hotlineRaw;
   const faqImg = image || siteConfig.pageBanners.faq || img.gallery5;
-  const list = items ?? homeFaqs;
+  const rawList = items ?? homeFaqs;
+  const list = rawList.map((f) => ({
+    q: f.q,
+    a: f.a.replace(/0912\s*110\s*729/g, faqPhone),
+  }));
   return (
     <section className="section faq" id="hoi-dap">
       <div className="bg-layer">
@@ -138,7 +144,7 @@ export function FaqSection({
           <p className="section-lead faq__lead">{lead}</p>
           <Accordion items={list} />
           <p className="faq__more">
-            Vẫn còn thắc mắc? <a href={`tel:${site.hotlineRaw}`}>Gọi {site.hotline}</a>
+            Vẫn còn thắc mắc? <a href={`tel:${faqPhoneRaw}`}>Gọi {faqPhone}</a>
           </p>
         </div>
       </div>

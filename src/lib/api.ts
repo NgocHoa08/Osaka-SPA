@@ -117,6 +117,7 @@ export interface SiteConfigData {
   heroSlides: HeroSlideConfig[];
   gallery: GalleryPhotoConfig[];
   pageBanners: PageBannersConfig;
+  faqHotline?: string;
 }
 
 export interface CatalogData {

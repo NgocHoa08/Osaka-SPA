@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
-import { site } from '../../data/site';
 import { api } from '../../lib/api';
 import { Button, Modal } from '../ui';
 import './booking.css';
 
 export function ConsultModal() {
   const { consultOpen, closeConsult, consultTopic, toast } = useUI();
-  const { services, branches } = useCatalog();
+  const { activeServices, branches, siteConfig } = useCatalog();
+  const site = siteConfig.site;
   const [values, setValues] = useState({ name: '', phone: '', topic: '', branchId: '', message: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -16,11 +16,11 @@ export function ConsultModal() {
 
   useEffect(() => {
     if (consultOpen) {
-      setValues((v) => ({ ...v, topic: consultTopic || v.topic || services[0]?.name || 'Khác' }));
+      setValues((v) => ({ ...v, topic: consultTopic || v.topic || activeServices[0]?.name || 'Khác' }));
       setErrors({});
       setSent(false);
     }
-  }, [consultOpen, consultTopic, services]);
+  }, [consultOpen, consultTopic, activeServices]);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -85,7 +85,7 @@ export function ConsultModal() {
                   value={values.topic}
                   onChange={(e) => setValues({ ...values, topic: e.target.value })}
                 >
-                  {services.map((s) => (
+                  {activeServices.map((s) => (
                     <option key={s.slug} value={s.name}>
                       {s.name}
                     </option>

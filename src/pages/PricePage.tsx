@@ -12,7 +12,7 @@ import './pages.css';
 export default function PricePage() {
   useDocumentTitle('Bảng giá');
   const { openBooking } = useUI();
-  const { services, treatments, siteConfig } = useCatalog();
+  const { activeServices, activeTreatments, siteConfig } = useCatalog();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'all';
   const q = params.get('q') ?? '';
@@ -26,7 +26,11 @@ export default function PricePage() {
     setParams(next, { replace: true });
   };
 
-  const list = useMemo(() => filterTreatments(treatments, { tab, q, gender, sort }), [treatments, tab, q, gender, sort]);
+  const effectiveTab = tab !== 'all' && !activeServices.some((s) => s.slug === tab) ? 'all' : tab;
+  const list = useMemo(
+    () => filterTreatments(activeTreatments, { tab: effectiveTab, q, gender, sort }),
+    [activeTreatments, effectiveTab, q, gender, sort],
+  );
 
   return (
     <>
@@ -40,16 +44,16 @@ export default function PricePage() {
         <div className="container">
           <div className="toolbar">
             <div className="toolbar__group" role="tablist" aria-label="Danh mục">
-              <button type="button" role="tab" aria-selected={tab === 'all'} className={`chip ${tab === 'all' ? 'is-active' : ''}`} onClick={() => update('tab', 'all', 'all')}>
+              <button type="button" role="tab" aria-selected={effectiveTab === 'all'} className={`chip ${effectiveTab === 'all' ? 'is-active' : ''}`} onClick={() => update('tab', 'all', 'all')}>
                 Tất cả
               </button>
-              {services.map((s) => (
+              {activeServices.map((s) => (
                 <button
                   key={s.slug}
                   type="button"
                   role="tab"
-                  aria-selected={tab === s.slug}
-                  className={`chip ${tab === s.slug ? 'is-active' : ''}`}
+                  aria-selected={effectiveTab === s.slug}
+                  className={`chip ${effectiveTab === s.slug ? 'is-active' : ''}`}
                   onClick={() => update('tab', s.slug, 'all')}
                 >
                   {s.tabLabel}
@@ -102,7 +106,7 @@ export default function PricePage() {
                     <h3>{t.name}</h3>
                     <p>{t.description}</p>
                     <div className="price-row__meta">
-                      <span className="tag">{services.find((s) => s.slug === t.categoryId)?.name}</span>
+                      <span className="tag">{activeServices.find((s) => s.slug === t.categoryId)?.name}</span>
                       <span className="tag">{t.duration} phút</span>
                       {t.gender && <span className="tag">{t.gender === 'nam' ? 'Nam' : 'Nữ'}</span>}
                       {t.popular && <span className="tag tag--gold">Phổ biến</span>}

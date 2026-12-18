@@ -20,6 +20,7 @@ export default function ServicePage() {
   useDocumentTitle(service?.name ?? (loadingCatalog ? 'Đang tải dịch vụ...' : 'Không tìm thấy dịch vụ'));
   if (!service && loadingCatalog) return <div className="page-loading" aria-busy="true" />;
   if (!service) return <Navigate to="/404" replace />;
+  if (!service.featured) return <Navigate to="/dich-vu" replace />;
   return (
     <div key={service.slug}>
       <LandingHero service={service} />

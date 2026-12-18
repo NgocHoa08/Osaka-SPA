@@ -210,6 +210,7 @@ const packageImages: Record<string, { image: string; pos?: string }> = {
 
 export function LandingPackages({ service }: { service: ServiceLanding }) {
   const { treatmentsOf } = useCatalog();
+  const { openConsult } = useUI();
   const list = treatmentsOf(service.slug);
   return (
     <section className="section lpkg" id="bang-gia-dich-vu">
@@ -220,13 +221,28 @@ export function LandingPackages({ service }: { service: ServiceLanding }) {
             Bảng giá minh bạch, không phát sinh chi phí. Đặt lịch theo nhóm từ 2 người được giảm 5%, từ 4 người được giảm 10% tổng hóa đơn.
           </p>
         </div>
-        <div className="cards-4 lpkg__grid">
-          {list.map((t, i) => (
-            <Reveal key={t.id} delay={i * 90}>
-              <PackageCard treatment={t} image={packageImages[t.id]?.image} imagePos={packageImages[t.id]?.pos} />
-            </Reveal>
-          ))}
-        </div>
+        {list.length === 0 ? (
+          <div className="fav__empty">
+            <p>
+              Các gói liệu trình cho <strong>{service.name}</strong> đang được cập nhật. Liên hệ ngay để được chuyên viên Osaka Spa tư vấn và báo giá ưu đãi.
+            </p>
+            <Button arrow={false} onClick={() => openConsult(service.name)}>
+              Nhận tư vấn miễn phí
+            </Button>
+          </div>
+        ) : (
+          <div className="cards-4 lpkg__grid">
+            {list.map((t, i) => (
+              <Reveal key={t.id} delay={i * 90}>
+                <PackageCard
+                  treatment={t}
+                  image={t.image || packageImages[t.id]?.image}
+                  imagePos={t.imagePos ?? packageImages[t.id]?.pos}
+                />
+              </Reveal>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -244,7 +260,7 @@ export function LandingReviewsFaq({ service }: { service: ServiceLanding }) {
       </div>
       <TestimonialsSection items={compactList} compact className="lreviews__reviews" />
       <div className="lreviews__faq">
-        <FaqSection items={service.faqs} image={img.promo2} bgOpacity={0} lead="Giải đáp những thắc mắc thường gặp về liệu trình để bạn yên tâm trải nghiệm." />
+        <FaqSection items={service.faqs} bgOpacity={0} lead="Giải đáp những thắc mắc thường gặp về liệu trình để bạn yên tâm trải nghiệm." />
       </div>
     </div>
   );

@@ -42,7 +42,7 @@ interface Props {
 
 export function BookingForm({ prefill = {}, branchMode = 'select', externalBranchId, submitLabel = 'Đặt lịch ngay', onDone }: Props) {
   const { toast } = useUI();
-  const { branches, services, treatmentsOf, findTreatment, findBranch } = useCatalog();
+  const { branches, activeServices, treatmentsOf, findTreatment, findBranch } = useCatalog();
   const [values, setValues] = useState<BookingInput>(() => {
     const profile = loadProfile();
     return {
@@ -244,15 +244,19 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
           onBlur={blur('serviceId')}
         >
           <option value="">Chọn dịch vụ</option>
-          {services.map((s) => (
-            <optgroup key={s.slug} label={s.name}>
-              {treatmentsOf(s.slug).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} – {formatPriceOrContact(t.price)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          {activeServices.map((s) => {
+            const catList = treatmentsOf(s.slug);
+            if (!catList.length) return null;
+            return (
+              <optgroup key={s.slug} label={s.name}>
+                {catList.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} – {formatPriceOrContact(t.price)}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
         </select>
       </Field>
 

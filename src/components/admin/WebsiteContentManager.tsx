@@ -115,15 +115,19 @@ export function WebsiteContentManager({
     a: string;
   } | null>(null);
 
-  // ================= 5 & 6. SiteConfig (General + Socials + Home) =================
+  // ================= 5 & 6. SiteConfig (General + Socials + Home + FAQ) =================
   const [cfgDraft, setCfgDraft] = useState<SiteConfigData>(siteConfig);
   const [bulletsText, setBulletsText] = useState(() => siteConfig.philosophy.bullets.join('\n'));
+  const [faqPhoneDraft, setFaqPhoneDraft] = useState(() => siteConfig.faqHotline || siteConfig.site.hotline);
+  const [syncGlobalHotline, setSyncGlobalHotline] = useState(true);
+  const [togglingServiceSlug, setTogglingServiceSlug] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [modalErr, setModalErr] = useState('');
 
   useEffect(() => {
     setCfgDraft(siteConfig);
     setBulletsText(siteConfig.philosophy.bullets.join('\n'));
+    setFaqPhoneDraft(siteConfig.faqHotline || siteConfig.site.hotline);
   }, [siteConfig]);
 
   useEffect(() => {
@@ -221,6 +225,34 @@ export function WebsiteContentManager({
     }
   };
 
+  const onToggleServiceVisibility = async (s: ServiceLanding) => {
+    setTogglingServiceSlug(s.slug);
+    const nextVisible = !s.featured;
+    try {
+      await api.adminUpdateServiceCategory(s.slug, {
+        name: s.name,
+        tabLabel: s.tabLabel,
+        shortDesc: s.shortDesc,
+        cardImage: s.cardImage,
+        cardImagePos: s.cardImagePos ?? null,
+        heroImage: s.hero.image,
+        featured: nextVisible,
+      });
+      await reloadCatalog();
+      toast(
+        nextVisible
+          ? `Đã bật hiển thị danh mục "${s.name}" trên website.`
+          : `Đã ẩn danh mục "${s.name}" khỏi Trang chủ, Menu Dịch vụ & Bảng giá.`,
+      );
+    } catch (err) {
+      if (!onAuthError(err)) {
+        toast(err instanceof ApiError ? err.message : 'Không thể đổi trạng thái hiển thị danh mục.', 'error');
+      }
+    } finally {
+      setTogglingServiceSlug(null);
+    }
+  };
+
   // Handlers: Treatments
   const openCreateTreatment = () => {
     setModalErr('');
@@ -282,6 +314,9 @@ export function WebsiteContentManager({
       };
       if (treatModal.mode === 'create') {
         const created = await api.adminCreateTreatment(payload);
+        if (treatCatFilter !== 'all' && treatCatFilter !== payload.categoryId) {
+          setTreatCatFilter(payload.categoryId);
+        }
         toast(`Đã thêm liệu trình "${created.name}" (${formatPriceOrContact(created.price)})`);
       } else if (treatModal.id) {
         const updated = await api.adminUpdateTreatment(treatModal.id, payload);
@@ -565,6 +600,38 @@ export function WebsiteContentManager({
     await saveSiteConfig();
   };
 
+  const onSaveFaqSettings = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleanedPhone = faqPhoneDraft.trim();
+    if (!cleanedPhone) {
+      toast('Vui lòng nhập số điện thoại hỗ trợ.', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const nextHotline = syncGlobalHotline ? cleanedPhone : cfgDraft.site.hotline;
+      const nextHotlineRaw = nextHotline.replace(/\D/g, '') || cfgDraft.site.hotlineRaw;
+      const next: SiteConfigData = {
+        ...cfgDraft,
+        site: {
+          ...cfgDraft.site,
+          hotline: nextHotline,
+          hotlineRaw: nextHotlineRaw,
+        },
+        faqHotline: cleanedPhone,
+      };
+      await api.adminUpdateSiteConfig(next);
+      await reloadCatalog();
+      toast('Đã cập nhật hình ảnh & số điện thoại mục Câu hỏi thường gặp!');
+    } catch (err) {
+      if (!onAuthError(err)) {
+        toast(err instanceof ApiError ? err.message : 'Không thể lưu cấu hình Câu hỏi thường gặp.', 'error');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="cms-panel">
       {!hideHeader && (
@@ -792,15 +859,16 @@ export function WebsiteContentManager({
                     <th>Danh mục</th>
                     <th>Khoảng giá hiện tại</th>
                     <th>Mô tả ngắn</th>
-                    <th>Nổi bật</th>
+                    <th>Hiển thị trên web</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {services.map((s) => {
                     const r = priceRange(s.slug, treatments);
+                    const toggling = togglingServiceSlug === s.slug;
                     return (
-                      <tr key={s.slug}>
+                      <tr key={s.slug} className={!s.featured ? 'art-row--inactive' : ''}>
                         <td>
                           <div className="art-row-cell">
                             <img src={s.cardImage} alt="" className="art-row-thumb" />
@@ -830,9 +898,19 @@ export function WebsiteContentManager({
                         </td>
                         <td style={{ maxWidth: 300 }}>{s.shortDesc}</td>
                         <td>
-                          <span className={`status ${s.featured ? 'status--confirmed' : 'status--pending'}`}>
-                            {s.featured ? 'Hiện trang chủ' : 'Ẩn trang chủ'}
-                          </span>
+                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: toggling ? 'wait' : 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              className="art-form-checkbox"
+                              checked={s.featured}
+                              disabled={toggling}
+                              aria-label={`Hiển thị danh mục ${s.name} trên website`}
+                              onChange={() => void onToggleServiceVisibility(s)}
+                            />
+                            <span className={`status ${s.featured ? 'status--confirmed' : 'status--cancelled'}`}>
+                              {s.featured ? 'Đang hiện' : 'Đang ẩn'}
+                            </span>
+                          </label>
                         </td>
                         <td>
                           <div className="table-actions">
@@ -994,45 +1072,106 @@ export function WebsiteContentManager({
 
       {/* ================= SUB-TAB 4: FAQs ================= */}
       {subTab === 'faqs' && (
-        <div className="art-card">
-          <div className="admin-config__head" style={{ marginBottom: 14 }}>
-            <h3 className="art-card__title" style={{ margin: 0 }}>
-              Câu hỏi thường gặp (Trang chủ &amp; Liên hệ)
-            </h3>
-            <Button arrow={false} onClick={openCreateFaq}>
-              + Thêm câu hỏi
-            </Button>
-          </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Câu hỏi</th>
-                  <th>Câu trả lời</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {homeFaqs.map((f, idx) => (
-                  <tr key={f.id ?? idx}>
-                    <td style={{ minWidth: 240, fontWeight: 600 }}>{f.q}</td>
-                    <td>{f.a}</td>
-                    <td>
-                      <div className="table-actions">
-                        <button type="button" className="btn btn--gold" onClick={() => openEditFaq(f)}>
-                          Sửa
-                        </button>
-                        {f.id && (
-                          <button type="button" className="btn btn--outline" onClick={() => onDeleteFaq(f)}>
-                            Xóa
-                          </button>
-                        )}
-                      </div>
-                    </td>
+        <div className="cms-stack">
+          <form onSubmit={onSaveFaqSettings} className="art-card">
+            <div className="admin-config__head" style={{ marginBottom: 14 }}>
+              <div>
+                <h3 className="art-card__title" style={{ marginBottom: 2 }}>
+                  Hình ảnh &amp; Số điện thoại mục Câu hỏi thường gặp
+                </h3>
+                <small style={{ color: '#64748b' }}>
+                  Cập nhật ảnh bên trái và dòng “Vẫn còn thắc mắc? Gọi ...” hiển thị trên Trang chủ, Liên hệ và các trang Dịch vụ.
+                </small>
+              </div>
+              <Button type="submit" arrow={false} disabled={busy}>
+                {busy ? 'Đang lưu...' : 'Lưu ảnh & SĐT hỗ trợ'}
+              </Button>
+            </div>
+            <div className="mail-grid">
+              <div>
+                <MediaPicker
+                  label="Ảnh minh họa mục Câu hỏi thường gặp"
+                  theme="light"
+                  defaultFolder="space"
+                  uploadFolder="space"
+                  value={cfgDraft.pageBanners.faq}
+                  onChange={(url) =>
+                    setCfgDraft({
+                      ...cfgDraft,
+                      pageBanners: { ...cfgDraft.pageBanners, faq: url },
+                    })
+                  }
+                  onAuthError={onAuthError}
+                  toast={toast}
+                />
+              </div>
+              <div className="mail-stack">
+                <label className="cfg-field">
+                  <span>Số điện thoại hỗ trợ (Vẫn còn thắc mắc? Gọi ...)</span>
+                  <input
+                    className="input"
+                    aria-label="Số điện thoại hỗ trợ mục Câu hỏi thường gặp"
+                    placeholder="VD: 0912 110 729"
+                    value={faqPhoneDraft}
+                    onChange={(e) => setFaqPhoneDraft(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="art-form-checkline" style={{ marginTop: 4 }}>
+                  <input
+                    type="checkbox"
+                    className="art-form-checkbox"
+                    checked={syncGlobalHotline}
+                    onChange={(e) => setSyncGlobalHotline(e.target.checked)}
+                  />
+                  <span className="art-form-checkhint">
+                    Đồng thời cập nhật Hotline chung toàn website (nút gọi nhanh, đầu trang, cuối trang)
+                  </span>
+                </label>
+              </div>
+            </div>
+          </form>
+
+          <div className="art-card">
+            <div className="admin-config__head" style={{ marginBottom: 14 }}>
+              <h3 className="art-card__title" style={{ margin: 0 }}>
+                Danh sách Câu hỏi thường gặp ({homeFaqs.length})
+              </h3>
+              <Button arrow={false} onClick={openCreateFaq}>
+                + Thêm câu hỏi
+              </Button>
+            </div>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Câu hỏi</th>
+                    <th>Câu trả lời</th>
+                    <th>Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {homeFaqs.map((f, idx) => (
+                    <tr key={f.id ?? idx}>
+                      <td style={{ minWidth: 240, fontWeight: 600 }}>{f.q}</td>
+                      <td>{f.a}</td>
+                      <td>
+                        <div className="table-actions">
+                          <button type="button" className="btn btn--gold" onClick={() => openEditFaq(f)}>
+                            Sửa
+                          </button>
+                          {f.id && (
+                            <button type="button" className="btn btn--outline" onClick={() => onDeleteFaq(f)}>
+                              Xóa
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -1392,7 +1531,7 @@ export function WebsiteContentManager({
                   checked={svcModal.featured}
                   onChange={(e) => setSvcModal({ ...svcModal, featured: e.target.checked })}
                 />
-                <span>Hiển thị trong mục “Dịch vụ nổi bật” ở Trang chủ</span>
+                <span>Hiển thị danh mục này trên website (Trang chủ, Menu Dịch vụ &amp; Bảng giá)</span>
               </label>
               {modalErr && <p className="bform__error">{modalErr}</p>}
               <div className="bform__submit">

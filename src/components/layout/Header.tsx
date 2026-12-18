@@ -9,7 +9,7 @@ import './layout.css';
 
 export function Header() {
   const { openBooking, openSearch } = useUI();
-  const { services, siteConfig } = useCatalog();
+  const { activeServices, siteConfig } = useCatalog();
   const site = siteConfig.site;
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,7 +135,7 @@ export function Header() {
                     </button>
                   </div>
                   <ul className="nav__dropdown">
-                    {services.map((s) => (
+                    {activeServices.map((s) => (
                       <li key={s.slug}>
                         <NavLink
                           to={`/dich-vu/${s.slug}`}
