@@ -17,6 +17,7 @@ import {
   normalizePhone,
   peakOccupancy,
   validateBooking,
+  validateConsultation,
   type Booking,
   type BookingInput,
 } from '../lib/booking';
@@ -205,6 +206,29 @@ describe('booking validation & lifecycle', () => {
     const res = createBooking(validInput({ people: '1' }), NOW);
     expect(res.booking).toBeUndefined();
     expect(res.errors.time).toBe('Đã kín lịch');
+  });
+
+  it('accepts dynamically added admin treatments when catalog context is provided', () => {
+    const customTreatments = [{ id: 'lt-moi-admin-2026', duration: 75 }];
+    const errsWithoutCatalog = validateBooking(validInput({ serviceId: 'lt-moi-admin-2026' }), NOW, []);
+    expect(errsWithoutCatalog.serviceId).toBeTruthy();
+
+    const errsWithCatalog = validateBooking(validInput({ serviceId: 'lt-moi-admin-2026' }), NOW, [], {
+      treatments: customTreatments,
+    });
+    expect(errsWithCatalog.serviceId).toBeUndefined();
+    expect(errsWithCatalog).toEqual({});
+  });
+
+  it('validates consultation phone and name strictly', () => {
+    expect(validateConsultation({ name: '', phone: '' })).toMatchObject({
+      name: expect.any(String),
+      phone: expect.any(String),
+    });
+    expect(validateConsultation({ name: 'Ngọc Hoa', phone: '12345' }).phone).toContain('Số điện thoại không hợp lệ');
+    expect(validateConsultation({ name: 'Ngọc Hoa', phone: '0123456789' }).phone).toBeTruthy();
+    expect(validateConsultation({ name: 'Ngọc Hoa', phone: '0912 110 729' })).toEqual({});
+    expect(validateConsultation({ name: 'Ngọc Hoa', phone: '+84 912 110 729' })).toEqual({});
   });
 
   it('generates unique booking ids', () => {

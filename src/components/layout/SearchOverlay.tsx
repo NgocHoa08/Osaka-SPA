@@ -5,12 +5,13 @@ import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import { useBodyLock } from '../../hooks';
 import { api, type SearchResponse } from '../../lib/api';
+import { resolveTreatmentGender, searchCatalogLocal, treatmentGenderLabel } from '../../lib/catalog';
 import { formatPriceOrContact } from '../../lib/format';
-import { highlight, search } from '../../lib/text';
+import { detectQueryGender, highlight } from '../../lib/text';
 import { Highlighted } from '../ui';
 import './layout.css';
 
-const SUGGESTIONS = ['Massage cổ vai gáy', 'Gội đầu', 'Chăm sóc da', 'Massage chân', 'Tắm trắng'];
+const SUGGESTIONS = ['Massage cổ vai gáy', 'Gội đầu dưỡng sinh', 'Dành cho Nam', 'Dành cho Nữ', 'Chăm sóc da mặt', 'Massage chân'];
 
 export function SearchOverlay() {
   const { searchOpen, closeSearch, openBooking } = useUI();
@@ -40,19 +41,54 @@ export function SearchOverlay() {
       return;
     }
 
+    const localFallback = () =>
+      searchCatalogLocal(trimmed, {
+        services: activeServices,
+        treatments: activeTreatments,
+        articles,
+      });
+
+    // Show immediate accurate local results while backend query finishes (and guard against older API responses).
+    setResults(localFallback());
+
     const ac = new AbortController();
     const timer = window.setTimeout(() => {
       api
         .search(trimmed, ac.signal)
-        .then((res) => setResults(res))
+        .then((res) => {
+          const intent = detectQueryGender(trimmed);
+          const filteredTreatments = intent.gender
+            ? res.treatments
+                .filter((t) => {
+                  const g = resolveTreatmentGender(t);
+                  return g === null || g === intent.gender;
+                })
+                .sort(
+                  (a, b) =>
+                    Number(resolveTreatmentGender(b) === intent.gender) -
+                    Number(resolveTreatmentGender(a) === intent.gender),
+                )
+            : res.treatments;
+          const filteredServices =
+            intent.gender === 'nam'
+              ? res.services.filter((s) => s.slug !== 'cham-soc-sac-dep')
+              : res.services;
+
+          // If backend returned empty on a valid gender/local match (e.g. during rolling deploy), keep local results.
+          const remoteCount = filteredServices.length + filteredTreatments.length + res.articles.length;
+          if (remoteCount === 0) {
+            setResults(localFallback());
+          } else {
+            setResults({
+              services: intent.gender && !intent.cleanedQuery ? [] : filteredServices,
+              treatments: filteredTreatments,
+              articles: intent.gender && !intent.cleanedQuery ? [] : res.articles,
+            });
+          }
+        })
         .catch((err) => {
           if ((err as Error).name === 'AbortError') return;
-          // Fallback to local search if server is unreachable
-          setResults({
-            services: search(activeServices, trimmed, (s) => ({ title: s.name, text: s.shortDesc, keywords: [s.intro.lead] })).slice(0, 5),
-            treatments: search(activeTreatments, trimmed, (t) => ({ title: t.name, text: t.description })).slice(0, 6),
-            articles: search(articles, trimmed, (a) => ({ title: a.title, text: a.excerpt, keywords: [a.category] })).slice(0, 5),
-          });
+          setResults(localFallback());
         });
     }, 150);
 
@@ -80,8 +116,14 @@ export function SearchOverlay() {
             if (!results) return;
             const first = results.services[0] ?? null;
             if (first) go(`/dich-vu/${first.slug}`);
-            else if (results.articles[0]) go(`/cam-nang/${results.articles[0].slug}`);
-            else if (results.treatments[0]) go(`/bang-gia?q=${encodeURIComponent(q)}`);
+            else if (results.treatments[0]) {
+              const intent = detectQueryGender(q);
+              const sp = new URLSearchParams();
+              if (intent.gender) sp.set('gender', intent.gender);
+              if (intent.cleanedQuery) sp.set('q', intent.cleanedQuery);
+              else if (!intent.gender && q.trim()) sp.set('q', q.trim());
+              go(`/bang-gia${sp.toString() ? `?${sp.toString()}` : ''}`);
+            } else if (results.articles[0]) go(`/cam-nang/${results.articles[0].slug}`);
           }}
         >
           <label className="search__field">
@@ -91,7 +133,7 @@ export function SearchOverlay() {
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Tìm kiếm ..."
+              placeholder="Tìm dịch vụ, liệu trình (VD: dành cho nam, gội đầu, cổ vai gáy)..."
               autoComplete="off"
             />
             <img src={icon.search} alt="" />
@@ -146,22 +188,30 @@ export function SearchOverlay() {
 
         {results && results.treatments.length > 0 && (
           <div className="search__group">
-            <h3>Liệu trình & bảng giá</h3>
+            <h3>Liệu trình &amp; bảng giá</h3>
             <ul className="search__results">
-              {results.treatments.map((t) => (
-                <li key={t.id}>
-                  <button type="button" className="search__result" onClick={() => openBooking({ serviceId: t.id })}>
-                    <img src={t.image} alt="" style={{ objectPosition: t.imagePos }} />
-                    <span>
-                      <strong>
-                        <Highlighted parts={highlight(t.name, q)} />
-                      </strong>
-                      <small>{t.description}</small>
-                    </span>
-                    <span className="search__price">{formatPriceOrContact(t.price)}</span>
-                  </button>
-                </li>
-              ))}
+              {results.treatments.map((t) => {
+                const effGender = resolveTreatmentGender(t);
+                return (
+                  <li key={t.id}>
+                    <button type="button" className="search__result" onClick={() => openBooking({ serviceId: t.id })}>
+                      <img src={t.image} alt="" style={{ objectPosition: t.imagePos }} />
+                      <span className="search__result-body">
+                        <strong className="search__title-row">
+                          <span>
+                            <Highlighted parts={highlight(t.name, q)} />
+                          </span>
+                          <span className={`search__tag ${effGender ? `search__tag--${effGender}` : ''}`}>
+                            {treatmentGenderLabel(effGender)}
+                          </span>
+                        </strong>
+                        <small>{t.description}</small>
+                      </span>
+                      <span className="search__price">{formatPriceOrContact(t.price)}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

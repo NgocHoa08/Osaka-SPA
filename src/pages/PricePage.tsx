@@ -4,7 +4,13 @@ import { Button } from '../components/ui';
 import { useCatalog } from '../context/CatalogContext';
 import { useUI } from '../context/UIContext';
 import { useDocumentTitle } from '../hooks';
-import { filterTreatments, type GenderFilter, type SortKey } from '../lib/catalog';
+import {
+  filterTreatments,
+  resolveTreatmentGender,
+  treatmentGenderLabel,
+  type GenderFilter,
+  type SortKey,
+} from '../lib/catalog';
 import { formatPriceOrContact } from '../lib/format';
 import { PageHero } from './PageHero';
 import './pages.css';
@@ -73,7 +79,7 @@ export default function PricePage() {
             />
             <div className="toolbar__group">
               <select className="select" aria-label="Lọc theo giới tính" value={gender} onChange={(e) => update('gender', e.target.value, 'all')}>
-                <option value="all">Nam & Nữ</option>
+                <option value="all">Tất cả (Nam &amp; Nữ)</option>
                 <option value="nu">Dành cho Nữ</option>
                 <option value="nam">Dành cho Nam</option>
               </select>
@@ -108,7 +114,7 @@ export default function PricePage() {
                     <div className="price-row__meta">
                       <span className="tag">{activeServices.find((s) => s.slug === t.categoryId)?.name}</span>
                       <span className="tag">{t.duration} phút</span>
-                      {t.gender && <span className="tag">{t.gender === 'nam' ? 'Nam' : 'Nữ'}</span>}
+                      <span className="tag">{treatmentGenderLabel(resolveTreatmentGender(t))}</span>
                       {t.popular && <span className="tag tag--gold">Phổ biến</span>}
                     </div>
                   </div>

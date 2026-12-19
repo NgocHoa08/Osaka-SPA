@@ -374,8 +374,18 @@ export const api = {
 
   getCatalog: (signal?: AbortSignal) => request<CatalogData>('/api/catalog', { signal, cache: 'no-store' }),
 
-  search: (q: string, signal?: AbortSignal) =>
-    request<SearchResponse>(`/api/search${qs({ q })}`, { signal }),
+  search: async (q: string, signal?: AbortSignal): Promise<SearchResponse> => {
+    const res = await request<SearchResponse>(`/api/search${qs({ q })}`, { signal });
+    return {
+      services: (res.services ?? []).map((s) => ({
+        ...s,
+        cardImage: resolveMediaUrl(s.cardImage),
+        hero: s.hero ? { ...s.hero, image: resolveMediaUrl(s.hero.image) } : s.hero,
+      })),
+      treatments: (res.treatments ?? []).map((t) => ({ ...t, image: resolveMediaUrl(t.image) })),
+      articles: (res.articles ?? []).map((a) => ({ ...a, image: resolveMediaUrl(a.image) })),
+    };
+  },
 
   getSlots: (
     params: { branchId: string; date: string; serviceId?: string; people: number },

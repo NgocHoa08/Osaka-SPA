@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { articles, findArticle, readingTime, relatedArticles } from '../data/articles';
 import { activePromotions, averageRating, daysLeft, promotions } from '../data/content';
 import { otherServices, services, treatments, treatmentsOf } from '../data/services';
-import { filterArticles, filterTreatments, paginate, priceRange } from '../lib/catalog';
+import { filterArticles, filterTreatments, paginate, priceRange, resolveTreatmentGender, searchCatalogLocal } from '../lib/catalog';
 import { formatDateVn, formatShortVnd, formatVnd, minutesToTime, timeToMinutes } from '../lib/format';
-import { highlight, normalize, scoreMatch, search, slugify } from '../lib/text';
+import { detectQueryGender, highlight, normalize, scoreMatch, search, slugify } from '../lib/text';
 
 describe('text utilities', () => {
   it('removes Vietnamese diacritics', () => {
@@ -28,6 +28,23 @@ describe('text utilities', () => {
     const parts = highlight('Gội đầu', 'dau');
     expect(parts.map((p) => p.text).join('')).toBe('Gội đầu');
     expect(parts.find((p) => p.match)?.text).toBe('đầu');
+  });
+
+  it('uses word-boundary matching and tone precision to avoid false positives', () => {
+    // "nữ" must NOT match "nuôi dưỡng" or "nước"
+    expect(scoreMatch({ title: 'Gội đầu dưỡng sinh', text: 'Nuôi dưỡng mái tóc bằng nước thảo dược' }, 'nữ')).toBe(0);
+    // "nám" must NOT match "nam"
+    expect(scoreMatch({ title: 'Massage cổ, vai, gáy 60 phút - Nam' }, 'trị nám')).toBe(0);
+    // Punctuation inside titles does not break phrase search
+    expect(scoreMatch({ title: 'Massage cổ, vai, gáy 60 phút - Nam' }, 'massage cổ vai gáy')).toBeGreaterThan(0);
+  });
+
+  it('detects gender intent cleanly without mistaking nám/năm/Việt Nam', () => {
+    expect(detectQueryGender('dành cho nam')).toEqual({ gender: 'nam', cleanedQuery: '' });
+    expect(detectQueryGender('massage dành cho nam')).toEqual({ gender: 'nam', cleanedQuery: 'massage' });
+    expect(detectQueryGender('Dành cho Nữ')).toEqual({ gender: 'nu', cleanedQuery: '' });
+    expect(detectQueryGender('trị nám da mặt')).toEqual({ gender: null, cleanedQuery: 'trị nám da mặt' });
+    expect(detectQueryGender('hơn 10 năm kinh nghiệm')).toEqual({ gender: null, cleanedQuery: 'hơn 10 năm kinh nghiệm' });
   });
 });
 
@@ -88,6 +105,37 @@ describe('price list filtering', () => {
   it('search overrides sorting', () => {
     const r = filterTreatments(treatments, { tab: 'all', q: 'tam trang', gender: 'all', sort: 'price-asc' });
     expect(r[0].id).toBe('sd-tam-trang');
+  });
+
+  it('excludes all female treatments (tagged or inferred) when filtering or searching for men', () => {
+    const customList = [
+      ...treatments,
+      {
+        id: 'custom-nu-untagged',
+        categoryId: 'goi-dau-duong-sinh',
+        name: 'Gội đầu dưỡng sinh - Nữ',
+        duration: 60,
+        price: 200000,
+        description: 'Gội đầu thảo dược',
+        image: '',
+      },
+    ];
+    const forMen = filterTreatments(customList, { tab: 'all', q: '', gender: 'nam', sort: 'popular' });
+    expect(forMen.every((t) => resolveTreatmentGender(t) !== 'nu')).toBe(true);
+    expect(forMen.some((t) => t.id === 'tl-co-vai-gay-nu')).toBe(false);
+    expect(forMen.some((t) => t.id === 'sd-tam-trang')).toBe(false);
+    expect(forMen.some((t) => t.id === 'custom-nu-untagged')).toBe(false);
+    // Explicit male treatments are prioritized first
+    expect(resolveTreatmentGender(forMen[0])).toBe('nam');
+
+    const searchedMen = searchCatalogLocal('dành cho nam', {
+      services,
+      treatments: customList,
+      articles,
+    });
+    expect(searchedMen.treatments.length).toBeGreaterThan(0);
+    expect(searchedMen.treatments.every((t) => resolveTreatmentGender(t) !== 'nu')).toBe(true);
+    expect(resolveTreatmentGender(searchedMen.treatments[0])).toBe('nam');
   });
 });
 

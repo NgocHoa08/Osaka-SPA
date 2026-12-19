@@ -47,6 +47,20 @@ export function UIProvider({ children }: { children: ReactNode }) {
     [dismissToast],
   );
 
+  const openBooking = useCallback((prefill: BookingPrefill = {}) => {
+    setBookingPrefill(prefill);
+    setSearchOpen(false);
+    setBookingOpen(true);
+  }, []);
+  const closeBooking = useCallback(() => setBookingOpen(false), []);
+  const openConsult = useCallback((topic = '') => {
+    setConsultTopic(topic);
+    setConsultOpen(true);
+  }, []);
+  const closeConsult = useCallback(() => setConsultOpen(false), []);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
   const value = useMemo<UIState>(
     () => ({
       bookingOpen,
@@ -55,23 +69,31 @@ export function UIProvider({ children }: { children: ReactNode }) {
       consultTopic,
       searchOpen,
       toasts,
-      openBooking: (prefill = {}) => {
-        setBookingPrefill(prefill);
-        setSearchOpen(false);
-        setBookingOpen(true);
-      },
-      closeBooking: () => setBookingOpen(false),
-      openConsult: (topic = '') => {
-        setConsultTopic(topic);
-        setConsultOpen(true);
-      },
-      closeConsult: () => setConsultOpen(false),
-      openSearch: () => setSearchOpen(true),
-      closeSearch: () => setSearchOpen(false),
+      openBooking,
+      closeBooking,
+      openConsult,
+      closeConsult,
+      openSearch,
+      closeSearch,
       toast,
       dismissToast,
     }),
-    [bookingOpen, bookingPrefill, consultOpen, consultTopic, searchOpen, toasts, toast, dismissToast],
+    [
+      bookingOpen,
+      bookingPrefill,
+      consultOpen,
+      consultTopic,
+      searchOpen,
+      toasts,
+      openBooking,
+      closeBooking,
+      openConsult,
+      closeConsult,
+      openSearch,
+      closeSearch,
+      toast,
+      dismissToast,
+    ],
   );
 
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;

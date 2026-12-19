@@ -11,7 +11,7 @@ import {
 } from '../../context/CatalogContext';
 import { activePromotions } from '../../data/content';
 import { api, ApiError } from '../../lib/api';
-import { priceRange } from '../../lib/catalog';
+import { priceRange, resolveTreatmentGender, treatmentGenderLabel } from '../../lib/catalog';
 import { formatDateVn, formatPriceOrContact, formatVnd, toIsoDate } from '../../lib/format';
 import { Button, Modal } from '../ui';
 import { BannerAndBranchMediaManager } from './BannerAndBranchMediaManager';
@@ -831,7 +831,7 @@ export function WebsiteContentManager({
                             </button>
                           )}
                         </td>
-                        <td>{t.gender === 'nam' ? 'Nam' : t.gender === 'nu' ? 'Nữ' : 'Tất cả'}</td>
+                        <td>{treatmentGenderLabel(resolveTreatmentGender(t))}</td>
                         <td>
                           <div className="table-actions">
                             <button type="button" className="btn btn--gold" onClick={() => openEditTreatment(t)}>
@@ -1740,7 +1740,15 @@ export function WebsiteContentManager({
                   placeholder="VD: Massage body đá nóng 90 phút"
                   aria-label="Tên liệu trình"
                   value={treatModal.name}
-                  onChange={(e) => setTreatModal({ ...treatModal, name: e.target.value })}
+                  onChange={(e) => {
+                    const nextName = e.target.value;
+                    let nextGender = treatModal.gender;
+                    if (treatModal.mode === 'create' && !treatModal.gender) {
+                      const inferred = resolveTreatmentGender({ name: nextName, gender: undefined });
+                      if (inferred) nextGender = inferred;
+                    }
+                    setTreatModal({ ...treatModal, name: nextName, gender: nextGender });
+                  }}
                   required
                 />
               </div>

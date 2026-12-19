@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useCatalog } from '../../context/CatalogContext';
 import { useUI } from '../../context/UIContext';
 import { api } from '../../lib/api';
+import { validateConsultation } from '../../lib/booking';
 import { Button, Modal } from '../ui';
 import './booking.css';
 
@@ -11,19 +12,48 @@ export function ConsultModal() {
   const site = siteConfig.site;
   const [values, setValues] = useState({ name: '', phone: '', topic: '', branchId: '', message: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (consultOpen) {
       setValues((v) => ({ ...v, topic: consultTopic || v.topic || activeServices[0]?.name || 'Khác' }));
       setErrors({});
+      setTouched({});
       setSent(false);
     }
   }, [consultOpen, consultTopic, activeServices]);
 
+  const setField = (field: 'name' | 'phone' | 'message') => (val: string) => {
+    const nextVals = { ...values, [field]: val };
+    setValues(nextVals);
+    if (touched[field] || errors[field]) {
+      const nextErrs = validateConsultation(nextVals);
+      setErrors((prev) => ({ ...prev, [field]: nextErrs[field] ?? '' }));
+    }
+  };
+
+  const blurField = (field: 'name' | 'phone' | 'message') => () => {
+    setTouched((t) => ({ ...t, [field]: true }));
+    const nextErrs = validateConsultation(values);
+    setErrors((prev) => ({ ...prev, [field]: nextErrs[field] ?? '' }));
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const clientErrors = validateConsultation(values);
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      setTouched({ name: true, phone: true, message: true });
+      if (clientErrors.name) nameRef.current?.focus();
+      else if (clientErrors.phone) phoneRef.current?.focus();
+      toast('Vui lòng nhập đúng số điện thoại và thông tin liên hệ', 'error');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const { item, errors: errs } = await api.createConsultation(values);
@@ -31,6 +61,11 @@ export function ConsultModal() {
       if (item) {
         setSent(true);
         toast('Đã gửi yêu cầu tư vấn. Chúng tôi sẽ liên hệ lại trong 15 phút!');
+      } else if (Object.keys(errs).length > 0) {
+        setTouched({ name: true, phone: true, message: true });
+        if (errs.name) nameRef.current?.focus();
+        else if (errs.phone) phoneRef.current?.focus();
+        toast('Vui lòng kiểm tra lại số điện thoại và thông tin liên hệ', 'error');
       }
     } catch {
       toast('Không thể gửi yêu cầu. Vui lòng thử lại hoặc gọi hotline.', 'error');
@@ -59,24 +94,41 @@ export function ConsultModal() {
             <form className="bform" onSubmit={onSubmit} noValidate>
               <div className={`bform__field ${errors.name ? 'has-error' : ''}`}>
                 <input
+                  ref={nameRef}
                   className="bform__input"
                   placeholder="Họ và tên*"
                   aria-label="Họ và tên"
+                  autoComplete="name"
+                  maxLength={50}
                   value={values.name}
-                  onChange={(e) => setValues({ ...values, name: e.target.value })}
+                  onChange={(e) => setField('name')(e.target.value)}
+                  onBlur={blurField('name')}
                 />
-                {errors.name && <p className="bform__error">{errors.name}</p>}
+                {errors.name && (
+                  <p className="bform__error" role="alert">
+                    {errors.name}
+                  </p>
+                )}
               </div>
               <div className={`bform__field ${errors.phone ? 'has-error' : ''}`}>
                 <input
+                  ref={phoneRef}
                   className="bform__input"
-                  placeholder="Số điện thoại*"
+                  placeholder="Số điện thoại* (VD: 0912 110 729)"
                   aria-label="Số điện thoại"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={15}
                   value={values.phone}
-                  onChange={(e) => setValues({ ...values, phone: e.target.value })}
+                  onChange={(e) => setField('phone')(e.target.value)}
+                  onBlur={blurField('phone')}
                 />
-                {errors.phone && <p className="bform__error">{errors.phone}</p>}
+                {errors.phone && (
+                  <p className="bform__error" role="alert">
+                    {errors.phone}
+                  </p>
+                )}
               </div>
               <div className="bform__field bform__field--select">
                 <select
@@ -116,9 +168,14 @@ export function ConsultModal() {
                   rows={3}
                   maxLength={500}
                   value={values.message}
-                  onChange={(e) => setValues({ ...values, message: e.target.value })}
+                  onChange={(e) => setField('message')(e.target.value)}
+                  onBlur={blurField('message')}
                 />
-                {errors.message && <p className="bform__error">{errors.message}</p>}
+                {errors.message && (
+                  <p className="bform__error" role="alert">
+                    {errors.message}
+                  </p>
+                )}
               </div>
               <div className="bform__submit">
                 <Button type="submit" size="lg" disabled={submitting}>

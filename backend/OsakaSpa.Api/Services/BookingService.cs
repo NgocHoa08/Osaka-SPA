@@ -27,7 +27,7 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
             ? null
             : await db.Treatments.AsNoTracking().FirstOrDefaultAsync(t => t.Id == serviceId, ct);
 
-        var duration = treatment?.Duration ?? BookingLogic.DefaultDuration;
+        var duration = treatment is { Duration: > 0 } ? treatment.Duration : BookingLogic.DefaultDuration;
         var nowLocal = BookingLogic.NowVietnam(clock);
 
         var sameDay = await db.Bookings.AsNoTracking()
@@ -126,7 +126,7 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
                 ServiceId = treatment.Id,
                 Date = req.Date,
                 Time = (req.Time ?? "").Trim(),
-                Duration = treatment.Duration,
+                Duration = treatment.Duration > 0 ? treatment.Duration : BookingLogic.DefaultDuration,
                 Note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim(),
                 Total = total,
                 Status = "pending",
@@ -186,8 +186,10 @@ public class BookingService(OsakaDbContext db, TimeProvider clock, OrderNotifica
     public async Task<CreateConsultationResponse> CreateConsultationAsync(CreateConsultationRequest req, CancellationToken ct = default)
     {
         var errors = new Dictionary<string, string>();
-        if (!BookingLogic.IsValidName(req.Name)) errors["name"] = "Vui lòng nhập họ tên hợp lệ";
-        if (!BookingLogic.IsValidPhone(req.Phone)) errors["phone"] = "Số điện thoại không hợp lệ";
+        if (string.IsNullOrWhiteSpace(req.Name)) errors["name"] = "Vui lòng nhập họ và tên";
+        else if (!BookingLogic.IsValidName(req.Name)) errors["name"] = "Họ tên chỉ gồm chữ cái, từ 2–50 ký tự";
+        if (string.IsNullOrWhiteSpace(req.Phone)) errors["phone"] = "Vui lòng nhập số điện thoại để Osaka Spa liên hệ";
+        else if (!BookingLogic.IsValidPhone(req.Phone)) errors["phone"] = "Số điện thoại không hợp lệ (10 chữ số, VD: 0912 110 729)";
         if ((req.Message?.Length ?? 0) > 500) errors["message"] = "Nội dung tối đa 500 ký tự";
         if (errors.Count > 0) return new CreateConsultationResponse(null, errors);
 

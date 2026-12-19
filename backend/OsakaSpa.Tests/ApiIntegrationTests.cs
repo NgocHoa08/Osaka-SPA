@@ -965,4 +965,27 @@ public class ApiIntegrationTests : IClassFixture<OsakaApiFactory>
             new UpdateServiceCategoryRequest(svc.Name, svc.TabLabel, svc.ShortDesc, svc.CardImage, svc.CardImagePos, svc.Featured, svc.Hero.GetProperty("image").GetString())));
         await _client.SendAsync(Authed(HttpMethod.Put, "/api/admin/site-config", super.Token, originalCfg));
     }
+
+    [Fact]
+    public async Task Search_GenderFiltering_ExcludesFemaleTreatmentsForMen_AndConsultationValidatesPhone()
+    {
+        // 1. Search "dành cho nam" returns male/unisex treatments with ZERO female treatments
+        var searchRes = await _client.GetFromJsonAsync<SearchResponseDto>("/api/search?q=d%C3%A0nh%20cho%20nam");
+        Assert.NotNull(searchRes);
+        Assert.NotEmpty(searchRes!.Treatments);
+        Assert.DoesNotContain(searchRes.Treatments, t => t.Gender == "nu" || t.Id == "sd-tam-trang" || t.Id == "tl-co-vai-gay-nu");
+        Assert.Equal("nam", searchRes.Treatments[0].Gender);
+
+        // 2. Search "nữ" does NOT falsely match "nuôi dưỡng" or male treatments
+        var nuRes = await _client.GetFromJsonAsync<SearchResponseDto>("/api/search?q=n%E1%BB%AF");
+        Assert.NotNull(nuRes);
+        Assert.DoesNotContain(nuRes!.Treatments, t => t.Gender == "nam");
+
+        // 3. Consultation rejects invalid/empty phone with clear Vietnamese error
+        var badConsult = await _client.PostAsJsonAsync("/api/consultations",
+            new CreateConsultationRequest("Ngọc Hoa", "12345", "Massage trị liệu", null, "Cần tư vấn"));
+        Assert.Equal(HttpStatusCode.BadRequest, badConsult.StatusCode);
+        var badBody = await badConsult.Content.ReadFromJsonAsync<CreateConsultationResponse>();
+        Assert.True(badBody!.Errors.ContainsKey("phone"));
+    }
 }

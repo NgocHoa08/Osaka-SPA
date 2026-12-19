@@ -773,6 +773,43 @@
   font-weight: 600;
 }
 
+.search__result-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.search__title-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search__tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(254, 236, 204, 0.35);
+  color: var(--c-cream);
+  background: rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.search__tag--nam {
+  border-color: rgba(147, 197, 253, 0.55);
+  color: #dbeafe;
+  background: rgba(59, 130, 246, 0.22);
+}
+
+.search__tag--nu {
+  border-color: rgba(249, 168, 212, 0.55);
+  color: #fce7f3;
+  background: rgba(236, 72, 153, 0.22);
+}
+
 .search__result small {
   display: block;
   font-size: 13px;

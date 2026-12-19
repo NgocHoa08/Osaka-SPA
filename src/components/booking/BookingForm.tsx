@@ -42,7 +42,7 @@ interface Props {
 
 export function BookingForm({ prefill = {}, branchMode = 'select', externalBranchId, submitLabel = 'Đặt lịch ngay', onDone }: Props) {
   const { toast } = useUI();
-  const { branches, activeServices, treatmentsOf, findTreatment, findBranch } = useCatalog();
+  const { branches, activeServices, treatments, treatmentsOf, findTreatment, findBranch } = useCatalog();
   const [values, setValues] = useState<BookingInput>(() => {
     const profile = loadProfile();
     return {
@@ -66,9 +66,16 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
   const branchId = branchMode === 'external' ? (externalBranchId ?? '') : values.branchId;
   const effective = useMemo(() => ({ ...values, branchId }), [values, branchId]);
 
+  const catalogCtx = useMemo(() => ({ branches, treatments }), [branches, treatments]);
+
   // Re-apply prefill when it changes (e.g. user clicks another "Đặt lịch" button)
   useEffect(() => {
     setValues((v) => ({ ...v, ...Object.fromEntries(Object.entries(prefill).filter(([, x]) => x !== undefined)) }));
+    setErrors((er) => ({
+      ...er,
+      ...(prefill.serviceId ? { serviceId: undefined } : {}),
+      ...(prefill.branchId ? { branchId: undefined } : {}),
+    }));
   }, [prefill.serviceId, prefill.branchId, prefill.date, prefill.time, prefill.people]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = new Date();
@@ -110,6 +117,7 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
   useEffect(() => {
     if (values.time && slots.length && !slots.find((s) => s.time === values.time && s.available)) {
       setValues((v) => ({ ...v, time: '' }));
+      setErrors((er) => (er.time ? { ...er, time: undefined } : er));
     }
   }, [slots, values.time]);
 
@@ -118,14 +126,14 @@ export function BookingForm({ prefill = {}, branchMode = 'select', externalBranc
   const set = (field: keyof BookingInput) => (e: { target: { value: string } }) => {
     const value = e.target.value;
     setValues((v) => ({ ...v, [field]: value }));
-    if (touched[field]) {
-      const next = validateBooking({ ...effective, [field]: value }, new Date(), []);
+    if (touched[field] || errors[field]) {
+      const next = validateBooking({ ...effective, [field]: value }, new Date(), [], catalogCtx);
       setErrors((er) => ({ ...er, [field]: next[field] }));
     }
   };
   const blur = (field: keyof BookingInput) => () => {
     setTouched((t) => ({ ...t, [field]: true }));
-    const next = validateBooking(effective, new Date(), []);
+    const next = validateBooking(effective, new Date(), [], catalogCtx);
     setErrors((er) => ({ ...er, [field]: next[field] }));
   };
 
@@ -380,6 +388,7 @@ function Field({ children, error, select }: { children: ReactNode; error?: strin
 }
 
 export function BookingSuccess({ booking, onAgain }: { booking: Booking; onAgain?: () => void }) {
+  const { closeBooking } = useUI();
   const { findTreatment, findBranch } = useCatalog();
   const t = findTreatment(booking.serviceId);
   const b = findBranch(booking.branchId);
@@ -433,7 +442,7 @@ export function BookingSuccess({ booking, onAgain }: { booking: Booking; onAgain
         <button type="button" className="btn btn--outline" onClick={() => downloadIcs(booking)}>
           Thêm vào lịch
         </button>
-        <Link className="btn btn--outline" to={`/lich-hen?q=${booking.id}`}>
+        <Link className="btn btn--outline" to={`/lich-hen?q=${booking.id}`} onClick={closeBooking}>
           Tra cứu lịch hẹn
         </Link>
         {onAgain && (

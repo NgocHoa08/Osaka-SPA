@@ -80,11 +80,41 @@ export const isValidName = (raw: string) => {
 
 export type BookingErrors = Partial<Record<keyof BookingInput, string>>;
 
+export interface BookingCatalogContext {
+  branches?: Pick<Branch, 'id' | 'capacity'>[];
+  treatments?: Pick<Treatment, 'id' | 'duration'>[];
+}
+
+export interface ConsultationInput {
+  name: string;
+  phone: string;
+  message?: string;
+}
+
+export function validateConsultation(input: ConsultationInput): Record<string, string> {
+  const e: Record<string, string> = {};
+  if (!input.name.trim()) e.name = 'Vui lòng nhập họ và tên';
+  else if (!isValidName(input.name)) e.name = 'Họ tên chỉ gồm chữ cái, từ 2–50 ký tự';
+
+  if (!input.phone.trim()) e.phone = 'Vui lòng nhập số điện thoại để Osaka Spa liên hệ';
+  else if (!isValidPhone(input.phone)) e.phone = 'Số điện thoại không hợp lệ (10 chữ số, VD: 0912 110 729)';
+
+  if ((input.message?.length ?? 0) > 500) e.message = 'Nội dung tối đa 500 ký tự';
+  return e;
+}
+
 export function validateBooking(
   input: BookingInput,
   now: Date = new Date(),
   existing: Booking[] = [],
+  catalog?: BookingCatalogContext,
 ): BookingErrors {
+  const branchList = catalog?.branches?.length ? catalog.branches : branches;
+  const matchedBranch = branchList.find((b) => b.id === input.branchId);
+  const matchedTreatment = catalog?.treatments?.length
+    ? catalog.treatments.find((t) => t.id === input.serviceId)
+    : findTreatment(input.serviceId);
+
   const e: BookingErrors = {};
   if (!input.name.trim()) e.name = 'Vui lòng nhập họ và tên';
   else if (!isValidName(input.name)) e.name = 'Họ tên chỉ gồm chữ cái, từ 2–50 ký tự';
@@ -99,8 +129,8 @@ export function validateBooking(
   else if (!Number.isInteger(people) || people < 1 || people > MAX_PEOPLE)
     e.people = `Số lượng từ 1 đến ${MAX_PEOPLE} người`;
 
-  if (!input.branchId || !branches.some((b) => b.id === input.branchId)) e.branchId = 'Vui lòng chọn cơ sở';
-  if (!input.serviceId || !findTreatment(input.serviceId)) e.serviceId = 'Vui lòng chọn dịch vụ';
+  if (!input.branchId || !matchedBranch) e.branchId = 'Vui lòng chọn cơ sở';
+  if (!input.serviceId || !matchedTreatment) e.serviceId = 'Vui lòng chọn dịch vụ';
 
   if (!input.date) e.date = 'Vui lòng chọn ngày';
   else {
@@ -113,13 +143,15 @@ export function validateBooking(
   }
 
   if (input.time.trim() && !e.date && !e.branchId && !e.serviceId && !e.people) {
+    const duration = matchedTreatment && matchedTreatment.duration > 0 ? matchedTreatment.duration : DEFAULT_DURATION;
     const slots = getSlots({
       date: input.date,
       branchId: input.branchId,
-      duration: findTreatment(input.serviceId)?.duration ?? DEFAULT_DURATION,
+      duration,
       people,
       now,
       bookings: existing,
+      branchCapacity: matchedBranch?.capacity,
     });
     const slot = slots.find((s) => s.time === input.time.trim());
     if (!slot) e.time = 'Giờ không hợp lệ';
@@ -148,6 +180,7 @@ export interface SlotQuery {
   people: number;
   now?: Date;
   bookings?: Booking[];
+  branchCapacity?: number;
 }
 
 /**
@@ -182,9 +215,9 @@ export function peakOccupancy(bookings: Booking[], start: number, end: number): 
  *  - for today, start must be at least LEAD_TIME minutes from now;
  *  - the branch's bed capacity must fit the party for the whole duration.
  */
-export function getSlots({ date, branchId, duration, people, now = new Date(), bookings = [] }: SlotQuery): Slot[] {
+export function getSlots({ date, branchId, duration, people, now = new Date(), bookings = [], branchCapacity }: SlotQuery): Slot[] {
   const branch: Branch | undefined = branches.find((b) => b.id === branchId);
-  const capacity = branch?.capacity ?? 0;
+  const capacity = branchCapacity ?? branch?.capacity ?? 0;
   const open = timeToMinutes(OPEN_TIME);
   const close = timeToMinutes(CLOSE_TIME);
   const isToday = date === toIsoDate(now);

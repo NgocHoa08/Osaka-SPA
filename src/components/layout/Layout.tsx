@@ -11,7 +11,13 @@ import { SearchOverlay } from './SearchOverlay';
 import './layout.css';
 
 function ScrollManager() {
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const { closeBooking, closeConsult, closeSearch } = useUI();
+  useEffect(() => {
+    closeBooking();
+    closeConsult();
+    closeSearch();
+  }, [pathname, search, closeBooking, closeConsult, closeSearch]);
   useEffect(() => {
     if (hash) {
       const id = decodeURIComponent(hash.slice(1));

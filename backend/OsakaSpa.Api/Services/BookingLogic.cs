@@ -218,7 +218,8 @@ public static partial class BookingLogic
         var timeClean = (req.Time ?? "").Trim();
         if (timeClean.Length > 0 && !e.ContainsKey("date") && !e.ContainsKey("branchId") && !e.ContainsKey("serviceId") && !e.ContainsKey("people"))
         {
-            var slots = GetSlots(req.Date, branch!.Capacity, treatment!.Duration, req.People, nowLocal, sameDayBranchBookings);
+            var effectiveDuration = treatment!.Duration > 0 ? treatment.Duration : DefaultDuration;
+            var slots = GetSlots(req.Date, branch!.Capacity, effectiveDuration, req.People, nowLocal, sameDayBranchBookings);
             var slot = slots.FirstOrDefault(s => s.Time == timeClean);
             if (slot is null) e["time"] = "Giờ không hợp lệ";
             else if (!slot.Available) e["time"] = slot.Reason ?? "Khung giờ này đã kín";

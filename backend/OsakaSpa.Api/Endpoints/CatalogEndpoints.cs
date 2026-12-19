@@ -73,14 +73,41 @@ public static class CatalogEndpoints
             var queryable = db.Treatments.AsNoTracking().OrderBy(x => x.SortOrder).AsQueryable();
             if (!string.IsNullOrWhiteSpace(tab) && tab != "all")
                 queryable = queryable.Where(t => t.CategoryId == tab);
-            if (!string.IsNullOrWhiteSpace(gender) && gender != "all")
-                queryable = queryable.Where(t => t.Gender == null || t.Gender == gender);
 
             var list = await queryable.ToListAsync(ct);
 
+            var queryIntent = string.IsNullOrWhiteSpace(q) ? (Gender: (string?)null, CleanedQuery: "") : TextSearch.DetectQueryGender(q);
+            var effectiveGender = !string.IsNullOrWhiteSpace(gender) && gender != "all"
+                ? gender.Trim().ToLowerInvariant()
+                : queryIntent.Gender;
+
+            if (!string.IsNullOrWhiteSpace(effectiveGender))
+            {
+                list = list.Where(t =>
+                {
+                    var eff = TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description);
+                    return eff is null || eff == effectiveGender;
+                }).ToList();
+            }
+
             if (!string.IsNullOrWhiteSpace(q))
             {
-                list = TextSearch.Search(list, q, t => (t.Name, t.Description, null));
+                var qText = queryIntent.Gender is not null ? queryIntent.CleanedQuery : q.Trim();
+                if (!string.IsNullOrWhiteSpace(qText))
+                {
+                    list = TextSearch.Search(list, qText, t =>
+                    {
+                        var eff = TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description);
+                        return (t.Name, t.Description, TextSearch.TreatmentGenderKeywords(eff));
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(effectiveGender))
+                {
+                    list = list
+                        .OrderByDescending(t => TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description) == effectiveGender)
+                        .ToList();
+                }
             }
             else
             {
@@ -89,7 +116,11 @@ public static class CatalogEndpoints
                     "price-asc" => list.OrderBy(t => t.Price > 0 ? t.Price : int.MaxValue).ThenBy(t => t.Duration).ToList(),
                     "price-desc" => list.OrderByDescending(t => t.Price).ThenBy(t => t.Duration).ToList(),
                     "duration" => list.OrderBy(t => t.Duration).ThenBy(t => t.Price).ToList(),
-                    _ => list.OrderByDescending(t => t.Popular).ThenBy(t => t.SortOrder).ToList(),
+                    _ => list
+                        .OrderByDescending(t => !string.IsNullOrWhiteSpace(effectiveGender) && TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description) == effectiveGender)
+                        .ThenByDescending(t => t.Popular)
+                        .ThenBy(t => t.SortOrder)
+                        .ToList(),
                 };
             }
 
@@ -147,23 +178,56 @@ public static class CatalogEndpoints
                 .ToList();
             var articles = await db.Articles.AsNoTracking().Where(x => x.IsActive).OrderByDescending(x => x.Date).ThenBy(x => x.SortOrder).ToListAsync(ct);
 
-            var matchedServices = TextSearch.Search(services, q, s =>
-            {
-                string? lead = null;
-                try
+            var intent = TextSearch.DetectQueryGender(q);
+            var candidateTreatments = intent.Gender is not null
+                ? treatments.Where(t =>
                 {
-                    using var doc = JsonDocument.Parse(s.IntroJson);
-                    if (doc.RootElement.TryGetProperty("lead", out var l)) lead = l.GetString();
-                }
-                catch { /* ignore */ }
-                return (s.Name, s.ShortDesc, lead is null ? null : [lead]);
-            }).Take(5).Select(x => x.ToDto()).ToList();
+                    var eff = TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description);
+                    return eff is null || eff == intent.Gender;
+                }).ToList()
+                : treatments;
 
-            var matchedTreatments = TextSearch.Search(treatments, q, t => (t.Name, t.Description, null))
-                .Take(6).Select(x => x.ToDto()).ToList();
+            var matchedTreatments = !string.IsNullOrWhiteSpace(intent.CleanedQuery)
+                ? TextSearch.Search(candidateTreatments, intent.CleanedQuery, t =>
+                {
+                    var eff = TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description);
+                    return (t.Name, t.Description, TextSearch.TreatmentGenderKeywords(eff));
+                })
+                    .OrderByDescending(t => intent.Gender is not null && TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description) == intent.Gender)
+                    .Take(8)
+                    .Select(x => x.ToDto())
+                    .ToList()
+                : candidateTreatments
+                    .OrderByDescending(t => TextSearch.ResolveTreatmentGender(t.Gender, t.Name, t.Description) == intent.Gender)
+                    .ThenByDescending(t => t.Popular)
+                    .ThenBy(t => t.SortOrder)
+                    .Take(8)
+                    .Select(x => x.ToDto())
+                    .ToList();
 
-            var matchedArticles = TextSearch.Search(articles, q, a => (a.Title, a.Excerpt, [a.Category]))
-                .Take(5).Select(x => x.ToDto()).ToList();
+            var candidateServices = intent.Gender == "nam"
+                ? services.Where(s => !string.Equals(s.Slug, "cham-soc-sac-dep", StringComparison.Ordinal)).ToList()
+                : services;
+
+            var topicQuery = intent.Gender is not null ? intent.CleanedQuery : q.Trim();
+            var matchedServices = !string.IsNullOrWhiteSpace(topicQuery)
+                ? TextSearch.Search(candidateServices, topicQuery, s =>
+                {
+                    string? lead = null;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(s.IntroJson);
+                        if (doc.RootElement.TryGetProperty("lead", out var l)) lead = l.GetString();
+                    }
+                    catch { /* ignore */ }
+                    return (s.Name, s.ShortDesc, lead is null ? null : [lead]);
+                }).Take(5).Select(x => x.ToDto()).ToList()
+                : [];
+
+            var matchedArticles = !string.IsNullOrWhiteSpace(topicQuery)
+                ? TextSearch.Search(articles, topicQuery, a => (a.Title, a.Excerpt, [a.Category]))
+                    .Take(5).Select(x => x.ToDto()).ToList()
+                : [];
 
             return Results.Ok(new SearchResponseDto(matchedServices, matchedTreatments, matchedArticles));
         });
